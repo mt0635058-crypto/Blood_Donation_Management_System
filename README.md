@@ -188,29 +188,6 @@ Personal and medical information should be protected from unauthorized access.
 
 ---
 
-## 📁 11. Project Structure
-
-The project is organized into the following main directories:
-
-```text
-Blood_Donation_Management_System/
-│
-├── database/
-│   └── schema.sql
-│
-├── docs/
-│   └── images/
-│       ├── ERD.png
-│       └── UseCase.png
-│
-├── frontend/
-│
-├── backend/
-│
-└── README.md
-```
-
-*Note: The frontend and backend directories represent the planned project structure and will be populated during development.*
 
 ---
 
