@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blood Request | Lifeline</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="forms.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar page-container">
+      <a class="brand" href="index.html">
+        <span class="brand-cross">✚</span>
+        <span>lifeline</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html#how-it-works">How it works</a>
+        <a href="index.html#for-donors">For donors</a>
+        <a href="index.html#help-center">Help center</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="form-page">
+    <div class="form-container">
+      <a class="back-link" href="index.html">← Back to home</a>
+
+      <div class="form-heading">
+        <p class="eyebrow">LIFELINE COMMUNITY</p>
+        <h1>Request blood</h1>
+        <p>Share the details below so our team can review and coordinate your request.</p>
+      </div>
+
+      <form id="blood-request-form">
+        <div class="form-group">
+          <label for="patient-name">Patient's full name *</label>
+          <input type="text" id="patient-name" name="patientName"
+                 placeholder="Enter patient's name" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="blood-group">Blood group *</label>
+            <select id="blood-group" name="bloodGroup" required>
+              <option value="">Select blood group</option>
+              <option>A+</option>
+              <option>A-</option>
+              <option>B+</option>
+              <option>B-</option>
+              <option>AB+</option>
+              <option>AB-</option>
+              <option>O+</option>
+              <option>O-</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="units">Number of units *</label>
+            <input type="number" id="units" name="units"
+                   min="1" max="20" placeholder="e.g. 2" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="hospital">Hospital name *</label>
+          <input type="text" id="hospital" name="hospital"
+                 placeholder="Enter hospital name" required>
+        </div>
+
+        <div class="form-group">
+          <label for="city">City *</label>
+          <input type="text" id="city" name="city"
+                 placeholder="Enter city" required>
+        </div>
+
+        <div class="form-group">
+          <label for="contact">Contact phone number *</label>
+          <input type="tel" id="contact" name="contact"
+                 placeholder="Enter your phone number"
+                 pattern="[0-9+() -]{8,20}" required>
+        </div>
+
+        <div class="form-group">
+          <label for="details">Additional details (optional)</label>
+          <textarea id="details" name="details" rows="4"
+                    placeholder="Add any helpful information"></textarea>
+        </div>
+
+        <p class="form-disclaimer">
+          Submitting this form does not confirm blood availability.
+          Our team must review and coordinate your request.
+          This service is not for medical emergencies.
+        </p>
+
+        <button type="submit" class="button button-primary form-submit">
+          Submit request
+        </button>
+
+        <p id="form-message" class="form-message" role="status"></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="forms.js"></script>
+</body>
+</html>
