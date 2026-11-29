@@ -113,7 +113,7 @@ ORDER BY TABLE_NAME, CONSTRAINT_TYPE;
 
 -- Create a view to display donor information
 
-CREATE VIEW donor_details_view AS
+CREATE OR REPLACE VIEW donor_details_view AS
 SELECT
     u.User_ID,
     u.First_Name,
