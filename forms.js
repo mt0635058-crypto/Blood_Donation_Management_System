@@ -71,12 +71,12 @@ showMessage(
 );
 
 // Return to index.html and open the Overview
-setTimeout(() => {
-  window.location.href = "index.html?openOverview=true";
-}, 1000);
+// Save the request, then navigate to the overview
+bloodRequestForm.reset();
 
-      bloodRequestForm.reset();
-      requiredDateInput.min = localToday;
+setTimeout(() => {
+  window.location.assign("./index.html?openOverview=true");
+}, 1000);
 
     } catch (error) {
       showMessage(
