@@ -4,7 +4,6 @@
 const bloodRequestForm = document.getElementById("blood-request-form");
 
 if (bloodRequestForm) {
-
   const requiredDateInput = document.getElementById("required-date");
   const formMessage = document.getElementById("form-message");
 
@@ -17,7 +16,6 @@ if (bloodRequestForm) {
   requiredDateInput.min = localToday;
 
   bloodRequestForm.addEventListener("submit", function (event) {
-
     event.preventDefault();
 
     // Get form values
@@ -27,7 +25,7 @@ if (bloodRequestForm) {
     const hospitalName = document.getElementById("hospital").value.trim();
     const requiredDate = requiredDateInput.value;
 
-    // Validate the information
+    // Validate information
     if (
       !bloodType ||
       !Number.isInteger(quantity) ||
@@ -45,7 +43,7 @@ if (bloodRequestForm) {
       return;
     }
 
-    // Create a demo request
+    // Create request
     const bloodRequest = {
       bloodType: bloodType,
       quantity: quantity,
@@ -56,27 +54,31 @@ if (bloodRequestForm) {
       requestDate: new Date().toISOString()
     };
 
-    // Save the demo request in the browser
+    // Save request and redirect
     try {
       const savedRequests = JSON.parse(
         localStorage.getItem("bloodRequests") || "[]"
       );
 
-    savedRequests.push(bloodRequest);
-localStorage.setItem("bloodRequests", JSON.stringify(savedRequests));
+      savedRequests.push(bloodRequest);
 
-showMessage(
-  "Your blood request was submitted successfully!",
-  "success"
-);
+      localStorage.setItem(
+        "bloodRequests",
+        JSON.stringify(savedRequests)
+      );
 
-// Return to index.html and open the Overview
-// Save the request, then navigate to the overview
-bloodRequestForm.reset();
+      showMessage(
+        "Your blood request was submitted successfully!",
+        "success"
+      );
 
-setTimeout(() => {
-  window.location.assign("./index.html?openOverview=true");
-}, 1000);
+      bloodRequestForm.reset();
+      requiredDateInput.min = localToday;
+
+      // Open the overview in index.html
+      setTimeout(function () {
+        window.location.href = "./index.html?openOverview=true";
+      }, 1000);
 
     } catch (error) {
       showMessage(
@@ -91,15 +93,3 @@ setTimeout(() => {
     formMessage.className = "form-message " + type;
   }
 }
-/* ---------- Open Overview after blood request submission ---------- */
-
-const pageParams = new URLSearchParams(window.location.search);
-
-if (pageParams.get("openOverview") === "true") {
-  session.loggedIn = true;
-  session.name = "there";
-
-  updateNav();
-  openDashboard("overview");
-}
-
