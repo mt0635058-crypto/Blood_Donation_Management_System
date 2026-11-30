@@ -69,8 +69,8 @@ if (bloodRequestForm) {
         JSON.stringify(savedRequests)
       );
 
-     setTimeout(() => {
-    window.location.href = "requester-overview.html";
+  setTimeout(() => {
+    window.location.href = "index.html";
 }, 1200);
 
       bloodRequestForm.reset();
