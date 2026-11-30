@@ -62,16 +62,18 @@ if (bloodRequestForm) {
         localStorage.getItem("bloodRequests") || "[]"
       );
 
-      savedRequests.push(bloodRequest);
+    savedRequests.push(bloodRequest);
+localStorage.setItem("bloodRequests", JSON.stringify(savedRequests));
 
-      localStorage.setItem(
-        "bloodRequests",
-        JSON.stringify(savedRequests)
-      );
+showMessage(
+  "Your blood request was submitted successfully!",
+  "success"
+);
 
-  setTimeout(() => {
-    window.location.href = "index.html";
-}, 1200);
+// Return to index.html and open the Overview
+setTimeout(() => {
+  window.location.href = "index.html?openOverview=true";
+}, 1000);
 
       bloodRequestForm.reset();
       requiredDateInput.min = localToday;
