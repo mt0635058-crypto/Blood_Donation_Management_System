@@ -254,11 +254,11 @@ The complete instructions for running the application will be provided after int
 
 | Name | Role / Responsibility |
 |---|---|
-| Team Member 1 | To be assigned |
-| Team Member 2 | To be assigned |
-| Team Member 3 | To be assigned |
-| Team Member 4 | To be assigned |
-| Team Member 5 | To be assigned |
+| Mohamed Tareq | Data Base |
+| Basmala Maged | Front-end |
+| Mohamed Ahmed | Back-end |
+| Joudy Khaled | Front-end |
+| Nour Mahalawy | Back-end |
 
 ---
 
