@@ -419,3 +419,16 @@ document.getElementById("go-overview").addEventListener("click", () => {
   clearTimeout(redirectTimer);
   showPanel("overview");
 });
+
+/* ---------- Open Overview after blood request submission ---------- */
+
+window.addEventListener("DOMContentLoaded", function () {
+  const pageParams = new URLSearchParams(window.location.search);
+
+  if (pageParams.get("openOverview") === "true") {
+    session.name = "there";
+
+    openDashboard("overview");
+  }
+});
+
