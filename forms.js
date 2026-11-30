@@ -69,10 +69,9 @@ if (bloodRequestForm) {
         JSON.stringify(savedRequests)
       );
 
-      showMessage(
-        "Your demo blood request was submitted successfully! Status: Pending. This has not yet been sent to the hospital or backend.",
-        "success"
-      );
+     setTimeout(() => {
+    window.location.href = "requester-overview.html";
+}, 1200);
 
       bloodRequestForm.reset();
       requiredDateInput.min = localToday;
