@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
     Last_Name VARCHAR(50) NOT NULL,
     Email VARCHAR(100) NOT NULL UNIQUE,
     Password_Hash VARCHAR(255) NOT NULL,
-    user_role VARCHAR(30) NOT NULL,
+    user_role ENUM('Donor', 'Requester') NOT NULL,
     Phone VARCHAR(20),
     Date_of_Birth DATE
 );
@@ -26,12 +26,16 @@ CREATE TABLE IF NOT EXISTS donor_profile (
 CREATE TABLE IF NOT EXISTS medical_form (
     Form_ID INT AUTO_INCREMENT PRIMARY KEY,
     Donor_ID INT NOT NULL,
-    Current_Medications TEXT,
-    Previous_Illnesses TEXT,
-    Chronic_Diseases TEXT,
-    Previous_Surgeries TEXT,
+    Current_Medications ENUM('Yes', 'No') NOT NULL,
+    Previous_Illnesses ENUM('Yes', 'No') NOT NULL,
+    Chronic_Diseases ENUM('Yes', 'No') NOT NULL,
+    Previous_Surgeries ENUM('Yes', 'No') NOT NULL
+    ge_Eligibility ENUM('Yes', 'No') NOT NULL,
+    Weight_Eligibility ENUM('Yes', 'No') NOT NULL,
+    Recent_Blood_Donation ENUM('Yes', 'No') NOT NULL,
+    Blood_Disorders ENUM('Yes', 'No') NOT NULL,
+    Recent_Dental_Procedures ENUM('Yes', 'No') NOT NULL;
     Review_Status ENUM( 'Pending','Approved','Rejected'  ) DEFAULT 'Pending',
-
     FOREIGN KEY (Donor_ID) REFERENCES donor_profile(DONOR_ID)
 );
 
@@ -125,5 +129,9 @@ SELECT
 FROM users u JOIN donor_profile d ON u.User_ID = d.DONOR_ID;
 
 SELECT * FROM donor_details_view;
+
+
+ALTER TABLE medical_form
+
 
 
