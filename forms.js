@@ -91,3 +91,15 @@ setTimeout(() => {
     formMessage.className = "form-message " + type;
   }
 }
+/* ---------- Open Overview after blood request submission ---------- */
+
+const pageParams = new URLSearchParams(window.location.search);
+
+if (pageParams.get("openOverview") === "true") {
+  session.loggedIn = true;
+  session.name = "there";
+
+  updateNav();
+  openDashboard("overview");
+}
+
