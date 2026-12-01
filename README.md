@@ -217,13 +217,32 @@ database/schema.sql
 
 ### Backend and Frontend Setup
 
-Detailed installation and configuration instructions will be added after completing backend and frontend development.
+The local backend, database configuration, and frontend launch steps are listed under **Local integrated app** below.
+
+### Local integrated app
+
+1. Create `blood_donation_db` by running the corrected `database/schema.sql` in this repository. It keeps the existing tables and fixes malformed DDL plus the duplicate `City ENUM` line. The active schema uses `Age_Eligibility`, matching the configured database. If upgrading a database created from the team branch's `ge_Eligibility` spelling, back it up and run `database/migrations/001_rename_ge_eligibility.sql` first. The migration preserves the column values.
+2. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` in `backend/.env`. Set a private `FLASK_SECRET_KEY` before using the app beyond local development. `CORS_ORIGINS` may be set to a comma-separated list of trusted local frontend origins.
+3. From the project root, run `backend/venv/Scripts/python.exe backend/app.py` on Windows, or activate your Python environment with packages from `backend/requirements.txt` and run `python backend/app.py`.
+4. Open `http://127.0.0.1:5000/`. Flask serves the existing frontend and API together; this is the recommended local setup.
+
+### Integrated API
+
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `GET/PUT /api/donor/profile`, `PUT /api/donor/availability`, `GET /api/donor/overview`, `POST /api/donor/medical-form`, `POST /api/donor/responses`
+- `GET /api/requester/profile`, `GET/POST /api/requester/requests`, `PUT /api/requester/requests/<id>`, `GET /api/donors/search`
+- `GET /api/stats`
+- Donor city and availability are held in the signed session until blood type and all nine schema-backed medical answers are submitted. The donor profile and form are then stored together. Review defaults to `Pending` and is never approved automatically.
+- Donor search returns available donors whose latest medical review is approved. Matching uses exact blood type and governorate. Requesters can view and cancel their own pending requests.
+- Coordinator actions, hospital partner counts, broader compatibility matching, and appointment/booking flows are outside Phase 1.
+
+The dashboard reports completed bookings using `Donation_Status='Completed'`; its displayed last donation date uses `Appointment_Date` because the schema has no completion timestamp. Home statistics report total donor profiles, approved available donors, and completed bookings. Hospital partner counts are not available from the current schema.
 
 ---
 
 ## ▶️ 13. How to Run
 
-The complete instructions for running the application will be provided after integrating the frontend, backend, and database.
+Run the Flask application and open its local URL as described under **Local integrated app** above.
 
 ---
 

@@ -50,7 +50,7 @@
               <div><strong>Your community needs you</strong><p>Blood donation starts with one step.</p><span>Join the community</span></div>
             </div>
             <div class="hero-card-stats">
-              <div><strong>—</strong><span>Active local donors</span></div>
+              <div><strong id="stat-active-donors">—</strong><span>Active local donors</span></div>
               <div><strong>24/7</strong><span>Request tracking</span></div>
             </div>
           </aside>
@@ -58,8 +58,8 @@
       </section>
       <section class="statistics-section">
         <div class="statistics-grid page-container">
-          <div class="stat-item"><strong>—</strong><span>Donations coordinated</span></div>
-          <div class="stat-item"><strong>—</strong><span>Community donors</span></div>
+          <div class="stat-item"><strong id="stat-completed-donations">—</strong><span>Completed donations</span></div>
+          <div class="stat-item"><strong id="stat-community-donors">—</strong><span>Community donors</span></div>
           <div class="stat-item"><strong>—</strong><span>Hospital partners</span></div>
           <div class="stat-item"><strong>One mission</strong><span>More moments together</span></div>
         </div>
@@ -190,6 +190,32 @@
             <div><strong>Your community needs you</strong><p>Blood donation starts with one step.</p><span>Join the community</span></div>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <section class="requester-view" id="requester-view" hidden>
+      <div class="page-container requester-shell">
+        <p class="crumb">LIFELINE / REQUESTER WORKSPACE</p>
+        <h1 class="dash-title">Requester dashboard</h1>
+        <p class="dash-lead">Manage your blood requests and find available donors in your area.</p>
+        <div class="requester-profile-card">
+          <strong id="requester-name"></strong>
+          <span id="requester-contact"></span>
+        </div>
+        <div class="requester-actions">
+          <a class="button button-primary" href="blood-request.html">Create a blood request</a>
+        </div>
+        <h2 class="dash-h2">Search approved donors</h2>
+        <form id="donor-search-form" class="requester-search">
+          <label>Blood type <select id="donor-search-type"><option value="">Any blood type</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+          <label>Governorate <select id="donor-search-city"><option value="">Any governorate</option></select></label>
+          <button class="button button-primary" type="submit">Search donors</button>
+        </form>
+        <p id="donor-search-message" class="dash-muted" role="status"></p>
+        <div id="donor-results" class="requester-results"></div>
+        <h2 class="dash-h2">My blood requests</h2>
+        <p id="requester-requests-message" class="dash-muted" role="status"></p>
+        <div id="requester-request-list" class="request-list"></div>
       </div>
     </section>
 

@@ -1,56 +1,456 @@
+"""Flask API for the Blood Donation Management System."""
 
-# Import required Flask modules
-from flask import Flask, jsonify
+import os
+import re
+import sys
+from datetime import date
+from pathlib import Path
 
-# Import database connection function
-from database import get_db_connection
+from dotenv import load_dotenv
+from flask import Flask, jsonify, request, send_from_directory, session
+from flask_cors import CORS
+from werkzeug.security import check_password_hash, generate_password_hash
+from mysql.connector import Error
 
-# Initialize Flask application
-app = Flask(__name__)
+BACKEND_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = BACKEND_DIR.parent
+sys.path.insert(0, str(BACKEND_DIR))
+load_dotenv(BACKEND_DIR / ".env")
+from database import get_db_connection  # noqa: E402
+from requesters import requesters  # noqa: E402
+
+app = Flask(__name__, static_folder=None)
+app.secret_key = os.getenv("FLASK_SECRET_KEY") or "local-development-only-change-me"
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("FLASK_COOKIE_SECURE", "false").lower() == "true",
+    MAX_CONTENT_LENGTH=32 * 1024,
+)
+
+origins = [item.strip() for item in os.getenv(
+    "CORS_ORIGINS", "http://localhost:5000,http://127.0.0.1:5000,http://localhost:5500,http://127.0.0.1:5500"
+).split(",") if item.strip()]
+CORS(app, resources={r"/api/*": {"origins": origins}}, supports_credentials=True)
+app.register_blueprint(requesters)
+
+ROLES = {"Blood donor": "Donor", "Blood requester": "Requester", "Donor": "Donor", "Requester": "Requester"}
+CITIES = {
+    "Cairo", "Giza", "Alexandria", "Dakahlia", "Red Sea", "Beheira", "Fayoum", "Gharbia", "Ismailia",
+    "Menoufia", "Minya", "Qalyubia", "New Valley", "Suez", "Aswan", "Assiut", "Beni Suef", "Port Said",
+    "Damietta", "Sharqia", "South Sinai", "Kafr El Sheikh", "Matrouh", "Luxor", "Qena", "North Sinai", "Sohag",
+}
 
 
-# Define the home API endpoint
-@app.route("/", methods=["GET"])
-def home():
-    return jsonify({
-        "message": "Blood Donation Management System API",
-        "status": "Running Successfully"
-    })
+class ApiError(Exception):
+    def __init__(self, message, status=400):
+        self.message = message
+        self.status = status
 
-# Test database connection endpoint
-@app.route("/db-check", methods=["GET"])
-def db_check():
+
+@app.errorhandler(ApiError)
+def handle_api_error(error):
+    return jsonify({"error": error.message}), error.status
+
+
+@app.errorhandler(Error)
+def handle_database_error(error):
+    app.logger.error("Database operation failed: %s", error)
+    return jsonify({"error": "Database operation failed. Check the database configuration and schema."}), 503
+
+
+@app.errorhandler(500)
+def handle_server_error(_error):
+    return jsonify({"error": "An unexpected server error occurred."}), 500
+
+
+def db_cursor(dictionary=False):
     connection = get_db_connection()
-
     if connection is None:
-        return jsonify({
-            "status": "Failed",
-            "message": "Database connection failed"
-        }), 500
-
+        raise ApiError("Database is unavailable. Check backend/.env and MySQL.", 503)
     try:
-        cursor = connection.cursor()
-        cursor.execute("SELECT DATABASE()")
-        result = cursor.fetchone()
+        return connection, connection.cursor(dictionary=dictionary)
+    except Exception:
+        connection.close()
+        raise
 
+
+def current_user(required=True):
+    user_id = session.get("user_id")
+    if not user_id and required:
+        raise ApiError("Authentication required.", 401)
+    return user_id
+
+
+def user_summary(row):
+    return {"id": row[0], "firstName": row[1], "lastName": row[2], "email": row[3], "role": row[4]}
+
+
+@app.get("/")
+def home():
+    return send_from_directory(PROJECT_DIR, "index.html")
+
+
+@app.get("/<path:asset>")
+def frontend_asset(asset):
+    if asset in {"script.js", "style.css", "blood-request.html", "forms.css", "forms.js"}:
+        return send_from_directory(PROJECT_DIR, asset)
+    raise ApiError("Not found.", 404)
+
+
+@app.get("/api/health")
+def health():
+    return jsonify({"message": "Blood Donation Management System API", "status": "running"})
+
+
+@app.get("/db-check")
+def db_check():
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute("SELECT DATABASE()")
+        return jsonify({"status": "Success", "database": cursor.fetchone()[0]})
+    finally:
         cursor.close()
         connection.close()
 
-        return jsonify({
-            "status": "Success",
-            "message": "Database connected successfully",
-            "database": result[0]
-        })
 
-    except Exception as e:
+@app.post("/api/auth/register")
+def register():
+    data = request.get_json(silent=True) or {}
+    first = str(data.get("firstName", "")).strip()
+    last = str(data.get("lastName", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    password = data.get("password", "")
+    phone = str(data.get("phone", "")).strip()
+    dob = str(data.get("dateOfBirth", "")).strip()
+    role = ROLES.get(str(data.get("role", "")))
+    if not first or len(first) > 50 or not last or len(last) > 50:
+        raise ApiError("Enter a first and last name (up to 50 characters each).")
+    if len(email) > 100 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise ApiError("Enter a valid email address.")
+    if not isinstance(password, str) or len(password) < 8:
+        raise ApiError("Password must contain at least 8 characters.")
+    if not phone or len(phone) > 20:
+        raise ApiError("Enter a phone number up to 20 characters.")
+    try:
+        birth_date = date.fromisoformat(dob)
+        if birth_date >= date.today():
+            raise ValueError
+    except ValueError:
+        raise ApiError("Enter a valid date of birth in the past.")
+    if not role:
+        raise ApiError("Choose Blood donor or Blood requester.")
+
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute(
+            "INSERT INTO users (First_Name, Last_Name, Email, Password_Hash, user_role, Phone, Date_of_Birth) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            (first, last, email, generate_password_hash(password), role, phone, birth_date),
+        )
+        connection.commit()
+        user_id = cursor.lastrowid
+        session.clear()
+        session["user_id"] = user_id
+        session["user_role"] = role
+        return jsonify({"user": {"id": user_id, "firstName": first, "lastName": last, "email": email, "role": role}}), 201
+    except Error as error:
+        connection.rollback()
+        if getattr(error, "errno", None) == 1062:
+            raise ApiError("An account with this email already exists.", 409)
+        raise
+    finally:
+        cursor.close()
         connection.close()
-        return jsonify({
-            "status": "Error",
-            "message": str(e)
-        }), 500
 
 
-# Start the Flask development server
+@app.post("/api/auth/login")
+def login():
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip().lower()
+    password = data.get("password", "")
+    if not email or not isinstance(password, str):
+        raise ApiError("Email and password are required.")
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute(
+            "SELECT User_ID, First_Name, Last_Name, Email, user_role, Password_Hash FROM users WHERE Email = %s",
+            (email,),
+        )
+        row = cursor.fetchone()
+        if not row or not check_password_hash(row[5], password):
+            raise ApiError("Incorrect email or password. Please try again.", 401)
+        session.clear()
+        session["user_id"] = row[0]
+        session["user_role"] = row[4]
+        return jsonify({"user": user_summary(row)})
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.post("/api/auth/logout")
+def logout():
+    session.clear()
+    return jsonify({"message": "Signed out."})
+
+
+@app.get("/api/auth/me")
+def me():
+    user_id = current_user()
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute("SELECT User_ID, First_Name, Last_Name, Email, user_role FROM users WHERE User_ID = %s", (user_id,))
+        row = cursor.fetchone()
+        if not row:
+            session.clear()
+            raise ApiError("Account no longer exists.", 401)
+        return jsonify({"user": user_summary(row)})
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.get("/api/donor/profile")
+def donor_profile():
+    user_id = current_user()
+    if session.get("user_role") != "Donor":
+        raise ApiError("This feature is available to donor accounts.", 403)
+    connection, cursor = db_cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT d.DONOR_ID, d.City, d.Blood_Type, d.Availability_Status, m.Review_Status "
+            "FROM donor_profile d LEFT JOIN medical_form m ON m.Donor_ID = d.DONOR_ID "
+            "WHERE d.DONOR_ID = %s ORDER BY m.Form_ID DESC LIMIT 1", (user_id,),
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return jsonify({"profile": None, "draft": session.get("pending_donor_profile")})
+        return jsonify({"profile": {
+            "city": row["City"], "bloodType": row["Blood_Type"],
+            "availability": (row["Availability_Status"] or "Available").lower(),
+            "screeningStatus": (row["Review_Status"] or "Pending").lower(),
+        }})
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.put("/api/donor/profile")
+def save_donor_profile():
+    user_id = current_user()
+    if session.get("user_role") != "Donor":
+        raise ApiError("This feature is available to donor accounts.", 403)
+    data = request.get_json(silent=True) or {}
+    city = data.get("city")
+    availability = {"available": "Available", "unavailable": "Unavailable"}.get(data.get("availability"))
+    if city not in CITIES or not availability:
+        raise ApiError("Choose a supported city and availability status.")
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute("SELECT Blood_Type FROM donor_profile WHERE DONOR_ID = %s", (user_id,))
+        row = cursor.fetchone()
+        if row is None:
+            session["pending_donor_profile"] = {"city": city, "availability": availability.lower()}
+            return jsonify({"profile": {"city": city, "availability": availability.lower()}, "stored": False,
+                            "message": "Profile will be stored with the blood type and medical form."}), 202
+        if not row[0]:
+            raise ApiError("A blood type is required by the current database schema.", 409)
+        cursor.execute("UPDATE donor_profile SET City = %s, Availability_Status = %s WHERE DONOR_ID = %s", (city, availability, user_id))
+        connection.commit()
+        return jsonify({"profile": {"city": city, "availability": availability.lower()}})
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.get("/api/donor/overview")
+def donor_overview():
+    user_id = current_user()
+    if session.get("user_role") != "Donor":
+        raise ApiError("This feature is available to donor accounts.", 403)
+    connection, cursor = db_cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT d.City, d.Blood_Type, d.Availability_Status, m.Review_Status "
+            "FROM donor_profile d LEFT JOIN medical_form m ON m.Donor_ID = d.DONOR_ID "
+            "WHERE d.DONOR_ID = %s ORDER BY m.Form_ID DESC LIMIT 1", (user_id,),
+        )
+        profile = cursor.fetchone()
+        cursor.execute(
+            "SELECT COUNT(*) AS total, MAX(b.Appointment_Date) AS last_date "
+            "FROM donor_response r JOIN booking b ON b.Response_ID = r.Response_ID "
+            "WHERE r.Donor_ID = %s AND b.Donation_Status = 'Completed'", (user_id,),
+        )
+        donations = cursor.fetchone()
+        matching_requests = []
+        if profile and profile["Availability_Status"] == "Available" and profile["Review_Status"] == "Approved":
+            cursor.execute(
+                "SELECT br.Request_ID, br.Blood_Type, br.Quantity, br.Hospital_Name, br.Location, br.Required_Date "
+                "FROM blood_request br WHERE br.Request_Status='Pending' AND br.Required_Date>=CURDATE() "
+                "AND br.Blood_Type=%s AND br.Location=%s AND br.Requester_ID<>%s "
+                "AND NOT EXISTS (SELECT 1 FROM donor_response dr WHERE dr.Request_ID=br.Request_ID AND dr.Donor_ID=%s) "
+                "ORDER BY br.Required_Date LIMIT 20",
+                (profile["Blood_Type"], profile["City"], user_id, user_id),
+            )
+            matching_requests = [{
+                "id": row["Request_ID"], "bloodType": row["Blood_Type"], "units": row["Quantity"],
+                "name": "Blood request", "place": f"{row['Hospital_Name'] or 'Hospital not specified'} · {row['Location']}",
+                "needed": row["Required_Date"].isoformat() if row["Required_Date"] else "Date not specified",
+                "urgent": False,
+            } for row in cursor.fetchall()]
+        return jsonify({"donor": {
+            "city": profile["City"] if profile else "",
+            "bloodType": profile["Blood_Type"] if profile else "",
+            "availability": (profile["Availability_Status"] or "Available").lower() if profile else "available",
+            "screeningStatus": (profile["Review_Status"] or "Pending").lower() if profile else "pending",
+            "formSubmitted": bool(profile and profile["Review_Status"]),
+            "totalDonations": donations["total"] or 0,
+            "lastDonation": {"date": donations["last_date"].isoformat(), "place": ""} if donations["last_date"] else None,
+            "screeningReviewedAt": None,
+            "answers": {}, "requests": matching_requests,
+        }, "limitations": ["Donation date uses booking.Appointment_Date because the schema has no separate completion timestamp."]})
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.put("/api/donor/availability")
+def update_availability():
+    user_id = current_user()
+    if session.get("user_role") != "Donor":
+        raise ApiError("This feature is available to donor accounts.", 403)
+    value = {"available": "Available", "unavailable": "Unavailable"}.get((request.get_json(silent=True) or {}).get("availability"))
+    if not value:
+        raise ApiError("Choose available or unavailable.")
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute("SELECT 1 FROM donor_profile d JOIN medical_form m ON m.Donor_ID=d.DONOR_ID WHERE d.DONOR_ID=%s AND m.Review_Status='Approved' LIMIT 1", (user_id,))
+        if not cursor.fetchone():
+            raise ApiError("Availability can only be changed after medical review approval.", 403)
+        cursor.execute("UPDATE donor_profile SET Availability_Status=%s WHERE DONOR_ID=%s", (value, user_id))
+        connection.commit()
+        return jsonify({"availability": value.lower()})
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.post("/api/donor/medical-form")
+def submit_medical_form():
+    user_id = current_user()
+    if session.get("user_role") != "Donor":
+        raise ApiError("This feature is available to donor accounts.", 403)
+    data = request.get_json(silent=True) or {}
+    answers = data.get("answers")
+    blood_type = str(data.get("bloodType", "")).replace("−", "-").strip()
+    if data.get("consent") is not True:
+        raise ApiError("Consent is required before submitting the medical form.")
+    if blood_type not in {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"}:
+        raise ApiError("Choose a valid blood type.")
+    if not isinstance(answers, dict) or set(answers) != {str(i) for i in range(1, 10)} or any(
+        answers[str(i)] not in {"yes", "no"} for i in range(1, 10)
+    ):
+        raise ApiError("Answer all nine medical questions with Yes or No.")
+    draft = session.get("pending_donor_profile")
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute("SELECT 1 FROM donor_profile WHERE DONOR_ID=%s", (user_id,))
+        profile_exists = cursor.fetchone() is not None
+        if profile_exists:
+            cursor.execute("UPDATE donor_profile SET Blood_Type=%s WHERE DONOR_ID=%s", (blood_type, user_id))
+        else:
+            if not draft or draft.get("city") not in CITIES:
+                raise ApiError("Complete the donor city profile before submitting the medical form.", 409)
+            availability = {"available": "Available", "unavailable": "Unavailable"}.get(draft.get("availability"), "Unavailable")
+            cursor.execute(
+                "INSERT INTO donor_profile (DONOR_ID, City, Blood_Type, Availability_Status) VALUES (%s,%s,%s,%s)",
+                (user_id, draft["city"], blood_type, availability),
+            )
+        values = (
+            user_id,
+            answers["6"].title(), answers["8"].title(), answers["4"].title(), answers["9"].title(),
+            answers["1"].title(), answers["2"].title(), answers["3"].title(), answers["5"].title(), answers["7"].title(),
+        )
+        cursor.execute(
+            "INSERT INTO medical_form (Donor_ID, Current_Medications, Previous_Illnesses, Chronic_Diseases, "
+            "Previous_Surgeries, Age_Eligibility, Weight_Eligibility, Recent_Blood_Donation, Blood_Disorders, "
+            "Recent_Dental_Procedures) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", values,
+        )
+        connection.commit()
+        session.pop("pending_donor_profile", None)
+        return jsonify({"formId": cursor.lastrowid, "reviewStatus": "Pending"}), 201
+    except Error:
+        connection.rollback()
+        raise
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.post("/api/donor/responses")
+def respond_to_request():
+    user_id = current_user()
+    if session.get("user_role") != "Donor":
+        raise ApiError("This feature is available to donor accounts.", 403)
+    data = request.get_json(silent=True) or {}
+    try:
+        request_id = int(data.get("requestId"))
+    except (TypeError, ValueError):
+        raise ApiError("A valid request ID is required.")
+    response = {"accept": "Accepted", "decline": "Rejected"}.get(data.get("response"))
+    if response is None:
+        raise ApiError("Choose accept or decline.")
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute(
+            "SELECT d.City,d.Blood_Type,d.Availability_Status FROM donor_profile d "
+            "WHERE d.DONOR_ID=%s AND (SELECT m.Review_Status FROM medical_form m WHERE m.Donor_ID=d.DONOR_ID ORDER BY m.Form_ID DESC LIMIT 1)='Approved'",
+            (user_id,),
+        )
+        donor = cursor.fetchone()
+        if not donor or donor[2] != "Available":
+            raise ApiError("Only approved, available donors can respond to requests.", 403)
+        cursor.execute(
+            "SELECT Request_Status, Blood_Type, Location, Requester_ID FROM blood_request WHERE Request_ID=%s AND Required_Date>=CURDATE()",
+            (request_id,),
+        )
+        req = cursor.fetchone()
+        if not req or req[0] != "Pending" or req[1] != donor[1] or req[2] != donor[0] or req[3] == user_id:
+            raise ApiError("This request is unavailable or does not match your approved profile.", 409)
+        cursor.execute("SELECT Response_ID FROM donor_response WHERE Request_ID=%s AND Donor_ID=%s", (request_id, user_id))
+        if cursor.fetchone():
+            raise ApiError("You have already responded to this request.", 409)
+        cursor.execute("INSERT INTO donor_response (Request_ID, Donor_ID, Response_Status) VALUES (%s,%s,%s)", (request_id, user_id, response))
+        connection.commit()
+        return jsonify({"requestId": request_id, "response": response}), 201
+    except Error:
+        connection.rollback()
+        raise
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@app.get("/api/stats")
+def stats():
+    connection, cursor = db_cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT COUNT(*) AS donors FROM donor_profile")
+        donors = cursor.fetchone()["donors"]
+        cursor.execute(
+            "SELECT COUNT(*) AS donors FROM donor_profile d "
+            "WHERE d.Availability_Status='Available' AND "
+            "(SELECT m.Review_Status FROM medical_form m WHERE m.Donor_ID=d.DONOR_ID ORDER BY m.Form_ID DESC LIMIT 1)='Approved'"
+        )
+        active_donors = cursor.fetchone()["donors"]
+        cursor.execute("SELECT COUNT(*) AS donations FROM booking WHERE Donation_Status='Completed'")
+        donations = cursor.fetchone()["donations"]
+        return jsonify({"communityDonors": donors, "activeDonors": active_donors, "completedDonations": donations, "hospitalPartners": None})
+    finally:
+        cursor.close()
+        connection.close()
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
-
+    app.run(host=os.getenv("HOST", "0.0.0.0"), port=int(os.getenv("PORT", "5000")), debug=os.getenv("FLASK_DEBUG", "false").lower() == "true")

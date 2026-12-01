@@ -120,3 +120,20 @@
 #role-picker>label{display:block;font-size:11px;font-weight:700;margin:16px 0 7px}
 .avail-pill{background:#fff;color:var(--red);border-radius:20px;padding:9px 18px;font-size:11px;font-weight:700;white-space:nowrap}
 .med-actions{grid-template-columns:1fr}
+
+/* Requester dashboard */
+.requester-view{min-height:calc(100vh - 76px);background:#f7f8fa;padding:38px 0 60px}
+.requester-shell{max-width:1000px}
+.requester-profile-card{display:flex;gap:16px;flex-wrap:wrap;background:#fff;border-radius:8px;padding:18px 22px;margin-top:24px;font-size:12px}
+.requester-profile-card span{color:#777}
+.requester-actions{margin-top:18px}
+.requester-search{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;background:#fff;padding:20px;border-radius:8px;margin-top:16px}
+.requester-search label{display:grid;gap:7px;font-size:11px;font-weight:700}
+.requester-search select{height:40px;padding:0 10px;border:1px solid #e2e2e2;border-radius:4px;background:#fff;font-size:12px}
+.requester-results{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}
+.donor-result{background:#fff;border-radius:8px;padding:18px;font-size:12px}
+.donor-result strong{display:block;color:var(--red);font-size:15px;margin-bottom:8px}
+.requester-request{background:#fff;border-radius:8px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:12px;font-size:12px}
+.requester-request p{margin:6px 0;color:#777}
+.requester-request button{white-space:nowrap}
+@media(max-width:760px){.requester-search,.requester-results{grid-template-columns:1fr}.requester-request{align-items:flex-start;flex-direction:column}}

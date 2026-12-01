@@ -3,12 +3,29 @@ const views = {
   signin: document.getElementById("signin-view"),
   signup: document.getElementById("signup-view"),
   choose: document.getElementById("choose-view"),
+  requester: document.getElementById("requester-view"),
   profile: document.getElementById("profile-view"),
   dashboard: document.getElementById("dashboard-view")
 };
 
-/* ---------- App state (replace with backend data later) ---------- */
+/* ---------- App state ---------- */
 const session = { name: "", email: "", role: "", intent: null, loggedIn: false };
+const API_BASE = location.port === "5000" ? "/api" : "http://127.0.0.1:5000/api";
+async function api(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      credentials: "include",
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    });
+  } catch (_) {
+    throw new Error("Cannot reach the server. Start the Flask app and try again.");
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || "The request could not be completed.");
+  return body;
+}
 function newDonor() {
   return {
     city: "",
@@ -33,28 +50,12 @@ const CITIES = [
 ];
 document.getElementById("city-list").innerHTML = CITIES.map((c) => `<option value="${c}">`).join("");
 
-/* ---------- Demo accounts store ----------
-   TODO(backend): remove. Accounts, passwords and donor data must live on the server.
-   This only simulates "already registered" so the sign-in / sign-up errors can be built and tested. */
-const USERS_KEY = "lifeline_demo_users";
-function getUsers() { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch (e) { return {}; } }
-function setUsers(users) { try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch (e) { /* ignore */ } }
-function saveDonor() {
-  if (!session.email) return;
-  const users = getUsers();
-  const user = users[session.email.toLowerCase()];
-  if (!user) return;
-  user.donor = JSON.parse(JSON.stringify(donor));
-  setUsers(users);
+function loadDonorData() {
+  api("/donor/overview").then(({ donor: data }) => {
+    Object.assign(donor, newDonor(), data);
+    renderOverview();
+  }).catch((error) => showToast(error.message));
 }
-function loadDonorFor(user) {
-  Object.assign(donor, newDonor(), user.donor || {});
-  if (!donor.formSubmitted) { donor.answers = {}; donor.bloodType = ""; }   // no drafts: unsent forms are not kept
-  document.getElementById("med-confirm").checked = false;
-}
-
-/* TODO(backend): replace with fetch("/api/donor/overview") and fill `donor`, then call renderOverview(). */
-function loadDonorData() { renderOverview(); }
 
 /* ---------- Navigation ---------- */
 function showView(name) {
@@ -107,6 +108,13 @@ function applySignupIntent() {
 
 function showAuthError(id, message) { const el = document.getElementById(id); el.textContent = message; el.hidden = false; }
 function clearAuthErrors() { document.querySelectorAll(".form-error").forEach((el) => { el.hidden = true; }); }
+function setSubmitLoading(form, label) {
+  const button = form.querySelector("button[type='submit']");
+  if (!button) return () => {};
+  const original = button.textContent;
+  button.disabled = true; button.textContent = label;
+  return () => { button.disabled = false; button.textContent = original; };
+}
 document.querySelectorAll("#signin-form input, #signup-form input").forEach((i) => i.addEventListener("input", clearAuthErrors));
 
 const toast = document.getElementById("toast");
@@ -130,10 +138,16 @@ function updateNav() {
 function afterAuth(isSignup) {
   session.loggedIn = true;
   updateNav();
-  const wantsDonor = session.intent === "donor" || (isSignup && session.role === "Blood donor");
+  const wantsDonor = session.role === "Donor" && (session.intent === "donor" || isSignup);
   session.intent = null;
   if (wantsDonor) startDonorFlow();
-  else showView("choose");           // find a donor / become a donor
+  else if (session.role === "Requester") openRequesterDashboard();
+  else showView("choose");
+}
+
+function openRequesterDashboard() {
+  showView("requester");
+  loadRequesterDashboard();
 }
 
 /* Become a donor: profile (city) -> medical form -> overview. Returning donors skip finished steps. */
@@ -143,57 +157,54 @@ function startDonorFlow() {
   else openDashboard("medical");
 }
 
-function signOut() {
+async function signOut() {
+  try { await api("/auth/logout", { method: "POST", body: "{}" }); } catch (error) { showToast(error.message); }
   Object.assign(session, { name: "", email: "", role: "", intent: null, loggedIn: false });
   Object.assign(donor, newDonor());
   updateNav();
   showView("home");
 }
 
-document.getElementById("signin-form").addEventListener("submit", (event) => {
+document.getElementById("signin-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const restoreButton = setSubmitLoading(event.currentTarget, "Signing in…");
   const email = document.getElementById("signin-email").value.trim();
   const password = document.getElementById("signin-password").value;
-  // TODO(backend): verify credentials on the server.
-  const user = getUsers()[email.toLowerCase()];
-  if (!user || user.password !== password) {
-    showAuthError("signin-error", "Incorrect email or password. Please try again.");
-    return;
-  }
-  session.email = email;
-  session.name = user.firstName;
-  session.role = user.role;
-  loadDonorFor(user);
-  document.getElementById("signin-form").reset();
-  afterAuth(false);
+  try {
+    const { user } = await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+    session.email = user.email; session.name = user.firstName; session.role = user.role;
+    document.getElementById("signin-form").reset();
+    if (session.role === "Donor") {
+      const result = await api("/donor/profile");
+      Object.assign(donor, newDonor(), result.profile || {});
+    }
+    afterAuth(false);
+  } catch (error) { showAuthError("signin-error", error.message); }
+  finally { restoreButton(); }
 });
 
-document.getElementById("signup-form").addEventListener("submit", (event) => {
+document.getElementById("signup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const restoreButton = setSubmitLoading(event.currentTarget, "Creating account…");
   const email = document.getElementById("signup-email").value.trim();
-  const users = getUsers();
-  // TODO(backend): create the account on the server.
-  if (users[email.toLowerCase()]) {
-    showAuthError("signup-error", "An account with this email already exists. Please sign in instead.");
-    return;
-  }
   const firstName = titleCase(document.getElementById("signup-first-name").value.trim());
+  const lastName = titleCase(document.getElementById("signup-last-name").value.trim());
   const role = document.getElementById("signup-role").value;
-  users[email.toLowerCase()] = { firstName, role, password: document.getElementById("signup-password").value, donor: newDonor() };
-  setUsers(users);
-  session.name = firstName;
-  session.email = email;
-  session.role = role;
-  Object.assign(donor, newDonor());
-  document.getElementById("med-confirm").checked = false;
-  document.getElementById("signup-form").reset();
-  selectRole(role);
-  afterAuth(true);
+  try {
+    const { user } = await api("/auth/register", { method: "POST", body: JSON.stringify({
+      firstName, lastName, email, password: document.getElementById("signup-password").value,
+      phone: document.getElementById("signup-phone").value.trim(), dateOfBirth: document.getElementById("signup-dob").value, role
+    }) });
+    session.name = user.firstName; session.email = user.email; session.role = user.role;
+    Object.assign(donor, newDonor()); document.getElementById("med-confirm").checked = false;
+    document.getElementById("signup-form").reset(); selectRole(role); afterAuth(true);
+  } catch (error) { showAuthError("signup-error", error.message); }
+  finally { restoreButton(); }
 });
 
 document.getElementById("forgot-link").addEventListener("click", (event) => {
   event.preventDefault();
-  showToast("Password reset will be available after connecting the backend.");
+  showToast("Password reset is not available yet. Please contact support.");
 });
 document.getElementById("nav-signout").addEventListener("click", signOut);
 document.getElementById("dash-signout").addEventListener("click", signOut);
@@ -201,8 +212,73 @@ document.getElementById("dash-signout").addEventListener("click", signOut);
 /* ---------- After sign in: find a donor / become a donor ---------- */
 document.querySelectorAll("[data-choice]").forEach((btn) => btn.addEventListener("click", () => {
   if (btn.dataset.choice === "donor") startDonorFlow();
-  else showToast("Find a donor will be available soon.");     // intentionally left empty for now
+  else if (session.role === "Requester") openRequesterDashboard();
+  else showToast("Sign in or create a requester account to continue.");
 }));
+
+/* ---------- Requester profile, requests, and donor search ---------- */
+const searchCity = document.getElementById("donor-search-city");
+searchCity.innerHTML += CITIES.map((city) => `<option value="${city}">${city}</option>`).join("");
+
+async function loadRequesterDashboard() {
+  const message = document.getElementById("requester-requests-message");
+  message.textContent = "Loading your profile and requests…";
+  try {
+    const [{ profile }, { requests }] = await Promise.all([api("/requester/profile"), api("/requester/requests")]);
+    document.getElementById("requester-name").textContent = `${profile.firstName} ${profile.lastName}`;
+    document.getElementById("requester-contact").textContent = `${profile.email} · ${profile.phone || "Phone not provided"}`;
+    renderRequesterRequests(requests);
+    message.textContent = requests.length ? "Your requests are shown below." : "You have not submitted any blood requests yet.";
+  } catch (error) { message.textContent = error.message; }
+}
+
+function renderRequesterRequests(requests) {
+  const list = document.getElementById("requester-request-list");
+  list.replaceChildren();
+  for (const item of requests) {
+    const card = document.createElement("article");
+    card.className = "requester-request";
+    const details = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = `${item.bloodType} · ${item.quantity} unit${item.quantity === 1 ? "" : "s"} · ${item.status}`;
+    const meta = document.createElement("p");
+    meta.textContent = `${item.hospitalName || "Hospital not specified"} · ${item.location} · Needed ${item.requiredDate || "date not set"}`;
+    details.append(title, meta); card.append(details);
+    if (item.status === "Pending") {
+      const cancel = document.createElement("button");
+      cancel.className = "button button-outline button-small"; cancel.type = "button"; cancel.textContent = "Cancel request";
+      cancel.addEventListener("click", async () => {
+        cancel.disabled = true;
+        try { await api(`/requester/requests/${item.id}`, { method: "PUT", body: JSON.stringify({ status: "Cancelled" }) }); await loadRequesterDashboard(); }
+        catch (error) { cancel.disabled = false; showToast(error.message); }
+      });
+      card.append(cancel);
+    }
+    list.append(card);
+  }
+}
+
+document.getElementById("donor-search-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const message = document.getElementById("donor-search-message");
+  const results = document.getElementById("donor-results");
+  message.textContent = "Searching approved, available donors…"; results.replaceChildren();
+  const params = new URLSearchParams();
+  const bloodType = document.getElementById("donor-search-type").value;
+  const location = searchCity.value;
+  if (bloodType) params.set("bloodType", bloodType);
+  if (location) params.set("location", location);
+  try {
+    const { donors } = await api(`/donors/search?${params.toString()}`);
+    message.textContent = donors.length ? `${donors.length} matching donor${donors.length === 1 ? "" : "s"} found.` : "No approved, available donors match those filters.";
+    for (const donor of donors) {
+      const card = document.createElement("article"); card.className = "donor-result";
+      const name = document.createElement("strong"); name.textContent = donor.name;
+      const info = document.createElement("span"); info.textContent = `${donor.bloodType} · ${donor.city}`;
+      card.append(name, info); results.append(card);
+    }
+  } catch (error) { message.textContent = error.message; }
+});
 
 /* ---------- Donor profile ---------- */
 document.querySelectorAll(".choice-tab").forEach((tab) => tab.addEventListener("click", () => {
@@ -210,17 +286,19 @@ document.querySelectorAll(".choice-tab").forEach((tab) => tab.addEventListener("
   tab.classList.add("selected");
 }));
 
-document.getElementById("profile-form").addEventListener("submit", (event) => {
+document.getElementById("profile-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const selected = document.querySelector(".choice-tab.selected");
   if (!selected) { showToast("Please choose your availability status."); return; }
   const typed = document.getElementById("profile-city").value.trim().toLowerCase();
   const city = CITIES.find((c) => c.toLowerCase() === typed);
   if (!city) { showToast("Please choose your city from the list."); return; }
-  donor.city = city;
-  donor.availability = selected.dataset.availability;
-  saveDonor();   // TODO(backend): save city + availability.
-  openDashboard("medical");
+  const restoreButton = setSubmitLoading(event.currentTarget, "Saving profile…");
+  try {
+    const { profile } = await api("/donor/profile", { method: "PUT", body: JSON.stringify({ city, availability: selected.dataset.availability }) });
+    Object.assign(donor, profile); openDashboard("medical");
+  } catch (error) { showToast(error.message); }
+  finally { restoreButton(); }
 });
 
 /* ---------- Dashboard ---------- */
@@ -255,11 +333,12 @@ availBtn.addEventListener("click", (e) => {
   availMenu.hidden = !availMenu.hidden;
   availBtn.setAttribute("aria-expanded", String(!availMenu.hidden));
 });
-availMenu.querySelectorAll("li").forEach((li) => li.addEventListener("click", () => {
-  donor.availability = li.dataset.availability;   // TODO(backend): save availability
-  saveDonor();
-  availMenu.hidden = true;
-  renderOverview();
+availMenu.querySelectorAll("li").forEach((li) => li.addEventListener("click", async () => {
+  try {
+    const { availability } = await api("/donor/availability", { method: "PUT", body: JSON.stringify({ availability: li.dataset.availability }) });
+    donor.availability = availability;
+    availMenu.hidden = true; renderOverview();
+  } catch (error) { showToast(error.message); }
 }));
 document.addEventListener("click", () => { availMenu.hidden = true; });
 
@@ -332,11 +411,22 @@ function renderOverview() {
   } else {
     list.innerHTML = donor.requests.map((r) => `
       <article class="req-card">
-        <div class="req-top"><h3>${r.bloodType} · ${r.units} unit${r.units > 1 ? "s" : ""} needed</h3><span class="tag ${r.urgent ? "urgent" : ""}">${r.urgent ? "Urgent" : "Standard"}</span></div>
-        <strong>${r.name}</strong><p>${r.place}</p><p>${r.needed}</p>
-        <div class="req-actions"><button class="button button-primary" type="button">Accept request</button><button class="button button-outline" type="button">Decline</button></div>
+        <div class="req-top"><h3>${escapeHtml(r.bloodType)} · ${r.units} unit${r.units > 1 ? "s" : ""} needed</h3><span class="tag">Standard</span></div>
+        <strong>${escapeHtml(r.name)}</strong><p>${escapeHtml(r.place)}</p><p>${escapeHtml(r.needed)}</p>
+        <div class="req-actions"><button class="button button-primary" data-request-id="${Number(r.id)}" data-response="accept" type="button">Accept request</button><button class="button button-outline" data-request-id="${Number(r.id)}" data-response="decline" type="button">Decline</button></div>
       </article>`).join("");
+    list.querySelectorAll("[data-response]").forEach((button) => button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await api("/donor/responses", { method: "POST", body: JSON.stringify({ requestId: Number(button.dataset.requestId), response: button.dataset.response }) });
+        loadDonorData();
+      } catch (error) { button.disabled = false; showToast(error.message); }
+    }));
   }
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 }
 
 /* ---------- Medical form ---------- */
@@ -349,7 +439,10 @@ const questionGroups = [
     "Have you ever suffered from anemia or any blood disorders?",
     "Are you currently taking any medications, such as antibiotics, blood thinners, or acne treatments?" ] },
   { title: "02&nbsp; Recent procedures and exposure", items: [
-    "Have you had any recent dental procedures or extractions?" ] }
+    "Have you had any recent dental procedures or extractions?" ] },
+  { title: "03&nbsp; Medical history", items: [
+    "Have you had any previous illnesses?",
+    "Have you had any previous surgeries?" ] }
 ];
 
 function buildQuestions() {
@@ -393,7 +486,7 @@ function renderMedicalPanel() {
 }
 
 let redirectTimer;
-document.getElementById("medical-form").addEventListener("submit", (event) => {
+document.getElementById("medical-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const total = document.querySelectorAll(".med-q").length;
   let missing = false;
@@ -406,16 +499,42 @@ document.getElementById("medical-form").addEventListener("submit", (event) => {
   if (!donor.bloodType) { showToast("Please select your blood type."); return; }
   if (!document.getElementById("med-confirm").checked) { showToast("Please confirm your answers to continue."); return; }
 
-  // TODO(backend): send the form for review.
-  donor.formSubmitted = true;
-  donor.screeningStatus = "pending";
-  saveDonor();
-  renderMedicalPanel();
-  clearTimeout(redirectTimer);
-  redirectTimer = setTimeout(() => { if (!panels.medical.hidden) showPanel("overview"); }, 4000);
+  const restoreButton = setSubmitLoading(event.currentTarget, "Submitting for review…");
+  try {
+    await api("/donor/medical-form", { method: "POST", body: JSON.stringify({ answers: donor.answers, bloodType: donor.bloodType, consent: true }) });
+    donor.formSubmitted = true; donor.screeningStatus = "pending"; renderMedicalPanel();
+  } catch (error) { showToast(error.message); }
+  finally { restoreButton(); }
 });
 
 document.getElementById("go-overview").addEventListener("click", () => {
   clearTimeout(redirectTimer);
   showPanel("overview");
 });
+
+async function restoreSession() {
+  try {
+    const { user } = await api("/auth/me");
+    session.name = user.firstName; session.email = user.email; session.role = user.role; session.loggedIn = true;
+    updateNav();
+    if (user.role === "Donor") {
+      const result = await api("/donor/profile");
+      Object.assign(donor, newDonor(), result.profile || result.draft || {});
+      startDonorFlow();
+    } else if (user.role === "Requester") {
+      openRequesterDashboard();
+    } else { updateNav(); showView("home"); }
+  } catch (_) { updateNav(); }
+}
+if (new URLSearchParams(window.location.search).get("requesterAuth") === "1") {
+  session.intent = "requester";
+  showView("signin");
+}
+api("/stats").then(({ communityDonors, activeDonors, completedDonations }) => {
+  document.getElementById("stat-community-donors").textContent = communityDonors.toLocaleString();
+  document.getElementById("stat-active-donors").textContent = activeDonors.toLocaleString();
+  document.getElementById("stat-completed-donations").textContent = completedDonations.toLocaleString();
+}).catch(() => {
+  document.querySelector(".stats-status").textContent = "Statistics are unavailable until the database is connected.";
+});
+restoreSession();
