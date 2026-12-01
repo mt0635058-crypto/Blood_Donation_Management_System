@@ -185,8 +185,3 @@ SELECT
 FROM users u JOIN donor_profile d ON u.User_ID = d.DONOR_ID;
 
 SELECT * FROM donor_details_view;
-
-
-
-
-
