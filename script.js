@@ -232,31 +232,185 @@ async function loadRequesterDashboard() {
   } catch (error) { message.textContent = error.message; }
 }
 
+
+/* =========================================
+   FEATURE 1: ADVANCED REQUEST TRACKING
+========================================= */
+
+let allRequesterRequests = [];
+
+let selectedRequestStatus = "All";
+
+
 function renderRequesterRequests(requests) {
-  const list = document.getElementById("requester-request-list");
-  list.replaceChildren();
-  for (const item of requests) {
-    const card = document.createElement("article");
-    card.className = "requester-request";
-    const details = document.createElement("div");
-    const title = document.createElement("strong");
-    title.textContent = `${item.bloodType} · ${item.quantity} unit${item.quantity === 1 ? "" : "s"} · ${item.status}`;
-    const meta = document.createElement("p");
-    meta.textContent = `${item.hospitalName || "Hospital not specified"} · ${item.location} · Needed ${item.requiredDate || "date not set"}`;
-    details.append(title, meta); card.append(details);
-    if (item.status === "Pending") {
-      const cancel = document.createElement("button");
-      cancel.className = "button button-outline button-small"; cancel.type = "button"; cancel.textContent = "Cancel request";
-      cancel.addEventListener("click", async () => {
-        cancel.disabled = true;
-        try { await api(`/requester/requests/${item.id}`, { method: "PUT", body: JSON.stringify({ status: "Cancelled" }) }); await loadRequesterDashboard(); }
-        catch (error) { cancel.disabled = false; showToast(error.message); }
-      });
-      card.append(cancel);
-    }
-    list.append(card);
-  }
+
+    allRequesterRequests = requests;
+
+    // Update statistics
+    document.getElementById("total-requests").textContent =
+        requests.length;
+
+    document.getElementById("pending-requests").textContent =
+        requests.filter(request =>
+            request.status === "Pending"
+        ).length;
+
+    document.getElementById("cancelled-requests").textContent =
+        requests.filter(request =>
+            request.status === "Cancelled"
+        ).length;
+
+    displayFilteredRequests();
 }
+
+
+function displayFilteredRequests() {
+
+    const list = document.getElementById(
+        "requester-request-list"
+    );
+
+    const searchValue = document.getElementById(
+        "request-search"
+    ).value.trim().toLowerCase();
+
+    const filteredRequests = allRequesterRequests.filter(
+        request => {
+
+            const matchesStatus =
+                selectedRequestStatus === "All" ||
+                request.status === selectedRequestStatus;
+
+            const matchesHospital =
+                (request.hospitalName || "")
+                .toLowerCase()
+                .includes(searchValue);
+
+            return matchesStatus && matchesHospital;
+        }
+    );
+
+    list.replaceChildren();
+
+    if (filteredRequests.length === 0) {
+
+        const message = document.createElement("p");
+
+        message.textContent = "No matching requests found.";
+
+        list.append(message);
+
+        return;
+    }
+
+    filteredRequests.forEach(item => {
+
+        const card = document.createElement("article");
+
+        card.className = "requester-request";
+
+        const title = document.createElement("strong");
+
+        title.textContent =
+            `${item.bloodType} · ${item.quantity} units`;
+
+        const hospital = document.createElement("p");
+
+        hospital.textContent =
+            `Hospital: ${item.hospitalName || "Not specified"}`;
+
+        const location = document.createElement("p");
+
+        location.textContent =
+            `Governorate: ${item.location}`;
+
+        const date = document.createElement("p");
+
+        date.textContent =
+            `Required Date: ${item.requiredDate || "Not specified"}`;
+
+        const status = document.createElement("span");
+
+        status.className =
+            "request-status status-" + item.status.toLowerCase();
+
+        status.textContent = item.status;
+
+        card.append(title, hospital, location, date, status);
+
+        if (item.status === "Pending") {
+
+            const cancel = document.createElement("button");
+
+            cancel.type = "button";
+
+            cancel.className =
+                "button button-outline button-small";
+
+            cancel.textContent = "Cancel Request";
+
+            cancel.addEventListener("click", async () => {
+
+                cancel.disabled = true;
+
+                try {
+
+                    await api(
+                        `/requester/requests/${item.id}`,
+                        {
+                            method: "PUT",
+                            body: JSON.stringify({
+                                status: "Cancelled"
+                            })
+                        }
+                    );
+
+                    await loadRequesterDashboard();
+
+                } catch (error) {
+
+                    cancel.disabled = false;
+
+                    showToast(error.message);
+
+                }
+
+            });
+
+            card.append(cancel);
+        }
+
+        list.append(card);
+
+    });
+}
+
+
+// Search by hospital name
+document.getElementById("request-search")
+    .addEventListener("input", displayFilteredRequests);
+
+
+// Filter by status
+document.querySelectorAll(".request-filter")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            selectedRequestStatus = button.dataset.status;
+
+            document.querySelectorAll(".request-filter")
+                .forEach(filter => {
+                    filter.classList.remove("active");
+                });
+
+            button.classList.add("active");
+
+            displayFilteredRequests();
+
+        });
+
+    });
 
 document.getElementById("donor-search-form").addEventListener("submit", async (event) => {
   event.preventDefault();
