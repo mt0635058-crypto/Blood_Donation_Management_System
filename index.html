@@ -213,9 +213,90 @@
         </form>
         <p id="donor-search-message" class="dash-muted" role="status"></p>
         <div id="donor-results" class="requester-results"></div>
-        <h2 class="dash-h2">My blood requests</h2>
-        <p id="requester-requests-message" class="dash-muted" role="status"></p>
-        <div id="requester-request-list" class="request-list"></div>
+        <section class="request-tracking">
+
+    <div class="tracking-header">
+        <h2 class="dash-h2">My Blood Requests</h2>
+        <p class="dash-muted">
+            Track and manage all your blood requests in one place.
+        </p>
+    </div>
+
+    <!-- Statistics -->
+    <div class="request-stats">
+
+        <div class="request-stat-card">
+            <span class="stat-icon">📋</span>
+            <h3 id="total-requests">0</h3>
+            <p>Total Requests</p>
+        </div>
+
+        <div class="request-stat-card">
+            <span class="stat-icon">⏳</span>
+            <h3 id="pending-requests">0</h3>
+            <p>Pending Requests</p>
+        </div>
+
+        <div class="request-stat-card">
+            <span class="stat-icon">❌</span>
+            <h3 id="cancelled-requests">0</h3>
+            <p>Cancelled Requests</p>
+        </div>
+
+    </div>
+
+    <!-- Search -->
+    <div class="request-search-container">
+
+        <input
+            type="text"
+            id="request-search"
+            placeholder="Search by hospital name..."
+            aria-label="Search by hospital name"
+        >
+
+    </div>
+
+    <!-- Filters -->
+    <div class="request-filters">
+
+        <button
+            type="button"
+            class="request-filter active"
+            data-status="All">
+            All Requests
+        </button>
+
+        <button
+            type="button"
+            class="request-filter"
+            data-status="Pending">
+            Pending
+        </button>
+
+        <button
+            type="button"
+            class="request-filter"
+            data-status="Cancelled">
+            Cancelled
+        </button>
+
+    </div>
+
+    <!-- Existing message -->
+    <p
+        id="requester-requests-message"
+        class="dash-muted"
+        role="status">
+    </p>
+
+    <!-- Existing requests container -->
+    <div
+        id="requester-request-list"
+        class="request-list">
+    </div>
+
+</section>
       </div>
     </section>
 
@@ -337,6 +418,87 @@
               <p>Your information will be reviewed, then we will contact you.</p>
               <button class="button button-primary" type="button" id="go-overview">Go to my workspace</button>
             </div>
+            
+<!-- FEATURE 2: DONOR RESPONSE AND BOOKING HISTORY -->
+
+<div id="donations-panel" hidden>
+
+    <p class="crumb">WORKSPACE / MY DONATIONS</p>
+
+    <h1 class="dash-title">My Donation Activity</h1>
+
+    <p class="dash-lead">
+        View your previous responses and manage your donation appointments.
+    </p>
+
+    <!-- Activity Statistics -->
+
+    <div class="stat-cards activity-stats">
+
+        <div class="stat-card">
+            <span>Total responses</span>
+            <strong id="donor-response-count">0</strong>
+            <small>Your responses to blood requests</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Accepted responses</span>
+            <strong id="donor-accepted-count">0</strong>
+            <small>Requests you agreed to help with</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Total bookings</span>
+            <strong id="donor-booking-count">0</strong>
+            <small>Your donation appointments</small>
+        </div>
+
+    </div>
+
+    <!-- Response History -->
+
+    <section class="activity-section">
+
+        <div class="activity-heading">
+            <h2 class="dash-h2">Response History</h2>
+
+            <p class="dash-muted">
+                All your previous responses to blood donation requests.
+            </p>
+        </div>
+
+        <div
+            id="donor-response-history"
+            class="activity-list"
+            aria-live="polite">
+        </div>
+
+    </section>
+
+    <!-- Booking History -->
+
+    <section class="activity-section">
+
+        <div class="activity-heading">
+            <h2 class="dash-h2">Booking History</h2>
+
+            <p class="dash-muted">
+                Your scheduled and previous donation appointments.
+            </p>
+        </div>
+
+        <div
+            id="donor-booking-history"
+            class="activity-list"
+            aria-live="polite">
+        </div>
+
+    </section>
+
+</div>
+
+<!-- END FEATURE 2 -->
+
           </div>
         </div>
       </div>

@@ -315,6 +315,38 @@ def donor_overview():
         connection.close()
 
 
+@app.get("/api/donor/activity")
+def donor_activity():
+    user_id = current_user()
+    if session.get("user_role") != "Donor":
+        raise ApiError("This feature is available to donor accounts.", 403)
+    connection, cursor = db_cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT r.Response_Status, r.Response_Date, br.Blood_Type, br.Hospital_Name, br.Location "
+            "FROM donor_response r JOIN blood_request br ON br.Request_ID=r.Request_ID "
+            "WHERE r.Donor_ID=%s ORDER BY r.Response_Date DESC", (user_id,)
+        )
+        responses = [{
+            "status": row["Response_Status"], "date": row["Response_Date"].isoformat() if row["Response_Date"] else "",
+            "bloodType": row["Blood_Type"], "hospital": row["Hospital_Name"], "location": row["Location"],
+        } for row in cursor.fetchall()]
+        cursor.execute(
+            "SELECT b.Booking_Status, b.Appointment_Date, br.Blood_Type, br.Hospital_Name, br.Location "
+            "FROM booking b JOIN donor_response r ON r.Response_ID=b.Response_ID "
+            "JOIN blood_request br ON br.Request_ID=r.Request_ID "
+            "WHERE r.Donor_ID=%s ORDER BY b.Appointment_Date DESC", (user_id,)
+        )
+        bookings = [{
+            "status": row["Booking_Status"], "date": row["Appointment_Date"].isoformat() if row["Appointment_Date"] else "",
+            "bloodType": row["Blood_Type"], "hospital": row["Hospital_Name"], "location": row["Location"],
+        } for row in cursor.fetchall()]
+        return jsonify({"responses": responses, "bookings": bookings})
+    finally:
+        cursor.close()
+        connection.close()
+
+
 @app.put("/api/donor/availability")
 def update_availability():
     user_id = current_user()

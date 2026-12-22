@@ -232,7 +232,15 @@ async function loadRequesterDashboard() {
   } catch (error) { message.textContent = error.message; }
 }
 
+let trackedRequests = [];
+let requestStatus = "All";
 function renderRequesterRequests(requests) {
+  trackedRequests = requests;
+  document.getElementById("total-requests").textContent = requests.length;
+  document.getElementById("pending-requests").textContent = requests.filter(r => r.status === "Pending").length;
+  document.getElementById("cancelled-requests").textContent = requests.filter(r => r.status === "Cancelled").length;
+  const search = document.getElementById("request-search").value.trim().toLowerCase();
+  requests = requests.filter(r => (requestStatus === "All" || r.status === requestStatus) && (r.hospitalName || "").toLowerCase().includes(search));
   const list = document.getElementById("requester-request-list");
   list.replaceChildren();
   for (const item of requests) {
@@ -257,6 +265,16 @@ function renderRequesterRequests(requests) {
     list.append(card);
   }
 }
+
+document.getElementById("request-search").addEventListener("input", () => renderRequesterRequests(trackedRequests));
+document.querySelectorAll(".request-filter").forEach(button => button.addEventListener("click", () => {
+  requestStatus = button.dataset.status;
+  document.querySelectorAll(".request-filter").forEach(b => {
+    b.classList.toggle("active", b === button);
+    b.setAttribute("aria-pressed", String(b === button));
+  });
+  renderRequesterRequests(trackedRequests);
+}));
 
 document.getElementById("donor-search-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -302,7 +320,42 @@ document.getElementById("profile-form").addEventListener("submit", async (event)
 });
 
 /* ---------- Dashboard ---------- */
-const panels = { overview: document.getElementById("overview-panel"), medical: document.getElementById("medical-panel") };
+
+const panels = {
+  overview: document.getElementById("overview-panel"),
+  medical: document.getElementById("medical-panel"),
+  donations: document.getElementById("donations-panel")
+};
+
+async function renderDonorActivity() {
+  const responses = document.getElementById("donor-response-history");
+  const bookings = document.getElementById("donor-booking-history");
+  responses.textContent = bookings.textContent = "Loading activity…";
+  try {
+    const data = await api("/donor/activity");
+    document.getElementById("donor-response-count").textContent = data.responses.length;
+    document.getElementById("donor-accepted-count").textContent = data.responses.filter(r => r.status === "Accepted").length;
+    document.getElementById("donor-booking-count").textContent = data.bookings.length;
+    function render(container, items, kind) {
+      container.replaceChildren();
+      if (!items.length) { container.textContent = "No " + kind + " yet."; return; }
+      for (const item of items) {
+        const card = document.createElement("article");
+        card.className = "activity-card";
+        const title = document.createElement("h3");
+        title.textContent = item.bloodType + " · " + item.status;
+        const detail = document.createElement("p");
+        detail.textContent = (item.hospital || "Hospital not specified") + " · " + (item.location || "") + " · " + (item.date || "");
+        card.append(title, detail);
+        container.append(card);
+      }
+    }
+    render(responses, data.responses, "responses");
+    render(bookings, data.bookings, "bookings");
+  } catch (error) {
+    responses.textContent = bookings.textContent = error.message;
+  }
+}
 
 function openDashboard(panel) {
   document.getElementById("dash-name").textContent = session.name;
@@ -311,17 +364,17 @@ function openDashboard(panel) {
   showPanel(panel);
 }
 
+
 function showPanel(name) {
   Object.entries(panels).forEach(([key, el]) => { el.hidden = key !== name; });
-  document.querySelectorAll(".side-link").forEach((l) => l.classList.toggle("active", l.dataset.panel === name));
+  document.querySelectorAll(".side-link").forEach(link => link.classList.toggle("active", link.dataset.panel === name));
   if (name === "overview") loadDonorData();
   if (name === "medical") renderMedicalPanel();
+  if (name === "donations") renderDonorActivity();
   window.scrollTo({ top: 0 });
 }
-
-document.querySelectorAll(".side-link").forEach((link) => link.addEventListener("click", () => {
-  const p = link.dataset.panel;
-  if (p === "overview" || p === "medical") showPanel(p);
+document.querySelectorAll(".side-link").forEach(link => link.addEventListener("click", () => {
+  if (panels[link.dataset.panel]) showPanel(link.dataset.panel);
   else showToast("This section will be available soon.");
 }));
 
