@@ -1,0 +1,257 @@
+# ==========================================
+# DONATION STATUS MANAGEMENT
+# ==========================================
+
+# 1. USER CLASS
+
+class User:
+    def __init__(self, user_id, username, role):
+        self.user_id = user_id
+        self.username = username
+        self.role = role
+
+
+# 2. BOOKING CLASS
+
+class Booking:
+    def __init__(self, booking_id, donor_id,
+                 medical_staff_id, status):
+
+        self.booking_id = booking_id
+        self.donor_id = donor_id
+        self.medical_staff_id = medical_staff_id
+        self.status = status
+        self.donation_status = "Pending"
+
+
+# 3. DONATION MANAGEMENT
+
+class DonationManagement:
+
+    def __init__(self):
+        self.bookings = []
+
+    # Find Booking
+    def find_booking(self, booking_id):
+
+        for booking in self.bookings:
+            if booking.booking_id == booking_id:
+                return booking
+
+        return None
+
+    # Check Medical Staff Access
+    def check_access(self, user):
+
+        if user is None or user.role != "Medical Staff":
+            print("Access Denied: Only Medical Staff.")
+            return False
+
+        return True
+
+    # Check Booking Assignment
+    def check_ownership(self, user, booking):
+
+        if user.user_id != booking.medical_staff_id:
+            print("Access Denied: Booking is not assigned to you.")
+            return False
+
+        return True
+
+    # Validate Donation Status Transition
+    def validate_transition(self, current_status, new_status):
+
+        transitions = {
+            "Pending": ["In Progress", "Deferred"],
+            "In Progress": ["Completed", "Deferred"],
+            "Completed": [],
+            "Deferred": []
+        }
+
+        if new_status not in transitions.get(current_status, []):
+            print("Invalid donation status transition.")
+            return False
+
+        return True
+
+    # Update Donation Status
+    def update_donation_status(self, user, booking_id,
+                               new_status):
+
+        if not self.check_access(user):
+            return False
+
+        booking = self.find_booking(booking_id)
+
+        if booking is None:
+            print("Booking not found.")
+            return False
+
+        if not self.check_ownership(user, booking):
+            return False
+
+        if booking.status != "Confirmed":
+            print("Donation requires a confirmed booking.")
+            return False
+
+        if not self.validate_transition(
+            booking.donation_status, new_status
+        ):
+            return False
+
+        booking.donation_status = new_status
+
+        if new_status == "Completed":
+            booking.status = "Completed"
+
+        print("Donation status updated to:", new_status)
+        return True
+
+    # View Donation Status
+    def view_donation_status(self, user, booking_id):
+
+        booking = self.find_booking(booking_id)
+
+        if booking is None:
+            print("Booking not found.")
+            return None
+
+        if user is None:
+            print("Access Denied.")
+            return None
+
+        # Medical Staff must be assigned to the booking
+        # Donors can view their own donations only
+
+        allowed = (
+            user.role == "Medical Staff"
+            and user.user_id == booking.medical_staff_id
+        ) or (
+            user.role == "Donor"
+            and user.user_id == booking.donor_id
+        )
+
+        if not allowed:
+            print("Access Denied.")
+            return None
+
+        print("Donation Status:", booking.donation_status)
+        return booking.donation_status
+
+
+# 4. TESTING
+
+def test_donation_management():
+
+    print("\n====== DONATION STATUS TESTS ======")
+
+    management = DonationManagement()
+
+    medical = User(1, "medical1", "Medical Staff")
+    other_medical = User(2, "medical2", "Medical Staff")
+    donor = User(3, "donor1", "Donor")
+    coordinator = User(4, "coordinator1", "Coordinator")
+    other_donor = User(5, "donor2", "Donor")
+
+    booking1 = Booking(101, 3, 1, "Confirmed")
+    booking2 = Booking(102, 3, 1, "Cancelled")
+    booking3 = Booking(103, 3, 1, "Confirmed")
+
+    management.bookings.append(booking1)
+    management.bookings.append(booking2)
+    management.bookings.append(booking3)
+
+    # Test 1: Unauthorized Donor
+    print("\nTest 1: Donor updating donation status")
+
+    assert not management.update_donation_status(
+        donor, 101, "In Progress"
+    )
+
+    # Test 2: Unauthorized Coordinator
+    print("\nTest 2: Coordinator updating donation status")
+
+    assert not management.update_donation_status(
+        coordinator, 101, "In Progress"
+    )
+
+    # Test 3: Ownership Validation
+    print("\nTest 3: Unassigned Medical Staff")
+
+    assert not management.update_donation_status(
+        other_medical, 101, "In Progress"
+    )
+
+    # Test 4: Invalid Status Transition
+    print("\nTest 4: Pending to Completed")
+
+    assert not management.update_donation_status(
+        medical, 101, "Completed"
+    )
+
+    # Test 5: Cancelled Booking
+    print("\nTest 5: Donation on cancelled booking")
+
+    assert not management.update_donation_status(
+        medical, 102, "In Progress"
+    )
+
+    # Test 6: Start Donation
+    print("\nTest 6: Start donation")
+
+    assert management.update_donation_status(
+        medical, 101, "In Progress"
+    )
+
+    # Test 7: Complete Donation
+    print("\nTest 7: Complete donation")
+
+    assert management.update_donation_status(
+        medical, 101, "Completed"
+    )
+
+    assert booking1.status == "Completed"
+
+    # Test 8: Modify Completed Donation
+    print("\nTest 8: Modify completed donation")
+
+    assert not management.update_donation_status(
+        medical, 101, "Pending"
+    )
+
+    # Test 9: Donor Viewing Own Donation
+    print("\nTest 9: Donor viewing own donation")
+
+    assert management.view_donation_status(
+        donor, 101
+    ) == "Completed"
+
+    # Test 10: Unauthorized Donor Access
+    print("\nTest 10: Donor viewing another donation")
+
+    assert management.view_donation_status(
+        other_donor, 101
+    ) is None
+
+    # Test 11: Defer Donation
+    print("\nTest 11: Defer donation")
+
+    assert management.update_donation_status(
+        medical, 103, "Deferred"
+    )
+
+    # Test 12: Modify Deferred Donation
+    print("\nTest 12: Modify deferred donation")
+
+    assert not management.update_donation_status(
+        medical, 103, "Completed"
+    )
+
+    print("\nAll 12 tests passed.")
+
+
+# 5. MAIN PROGRAM
+
+if __name__ == "__main__":
+
+    test_donation_management()
