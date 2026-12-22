@@ -848,11 +848,29 @@ function showPanel(name) {
 }
 
 
-document.querySelectorAll(".side-link").forEach((link) => link.addEventListener("click", () => {
-  const p = link.dataset.panel;
-  if (p === "overview" || p === "medical") showPanel(p);
-  else showToast("This section will be available soon.");
-}));
+
+document.querySelectorAll(".side-link").forEach(link => {
+
+    link.addEventListener("click", () => {
+
+        const panelName = link.dataset.panel;
+
+        if (panels[panelName]) {
+
+            showPanel(panelName);
+
+        } else {
+
+            showToast(
+                "This section will be available soon."
+            );
+
+        }
+
+    });
+
+});
+
 
 /* Availability dropdown */
 const availBtn = document.getElementById("avail-btn");
