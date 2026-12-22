@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blood Request | Lifeline</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="forms.css">
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <nav class="navbar page-container">
+      <a class="brand" href="index.html">
+        <span class="brand-cross">✚</span>
+        <span>lifeline</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="index.html#how-it-works">How it works</a>
+        <a href="index.html#for-donors">For donors</a>
+        <a href="index.html#help-center">Help center</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Blood Request Form -->
+  <main class="form-page">
+
+    <div class="form-container">
+
+      <a class="back-link" href="index.html">
+        ← Back to home
+      </a>
+
+      <div class="form-heading">
+        <p class="eyebrow">LIFELINE COMMUNITY</p>
+        <h1>Request blood</h1>
+        <p>
+          Fill in the information below to submit a blood request.
+          Our team will review your request and coordinate with you.
+        </p>
+      </div>
+
+      <form id="blood-request-form">
+
+        <!-- Blood Type -->
+        <div class="form-group">
+          <label for="blood-group">Blood group *</label>
+
+          <select id="blood-group" name="bloodType" required>
+            <option value="">Select blood group</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+        </div>
+
+        <!-- Quantity -->
+        <div class="form-group">
+          <label for="quantity">Number of blood units *</label>
+
+          <input
+            type="number"
+            id="quantity"
+            name="quantity"
+            min="1"
+            step="1"
+            placeholder="Enter number of units"
+            required
+          >
+        </div>
+
+        <!-- Location / Governorate -->
+        <div class="form-group">
+          <label for="location">Governorate *</label>
+
+          <select id="location" name="location" required>
+            <option value="">Select your governorate</option>
+            <option value="Cairo">Cairo</option>
+            <option value="Giza">Giza</option>
+            <option value="Alexandria">Alexandria</option>
+            <option value="Dakahlia">Dakahlia</option>
+            <option value="Red Sea">Red Sea</option>
+            <option value="Beheira">Beheira</option>
+            <option value="Fayoum">Fayoum</option>
+            <option value="Gharbia">Gharbia</option>
+            <option value="Ismailia">Ismailia</option>
+            <option value="Menoufia">Menoufia</option>
+            <option value="Minya">Minya</option>
+            <option value="Qalyubia">Qalyubia</option>
+            <option value="New Valley">New Valley</option>
+            <option value="Suez">Suez</option>
+            <option value="Aswan">Aswan</option>
+            <option value="Assiut">Assiut</option>
+            <option value="Beni Suef">Beni Suef</option>
+            <option value="Port Said">Port Said</option>
+            <option value="Damietta">Damietta</option>
+            <option value="Sharqia">Sharqia</option>
+            <option value="South Sinai">South Sinai</option>
+            <option value="Kafr El Sheikh">Kafr El Sheikh</option>
+            <option value="Matrouh">Matrouh</option>
+            <option value="Luxor">Luxor</option>
+            <option value="Qena">Qena</option>
+            <option value="North Sinai">North Sinai</option>
+            <option value="Sohag">Sohag</option>
+          </select>
+        </div>
+
+        <!-- Hospital -->
+        <div class="form-group">
+          <label for="hospital">Hospital name *</label>
+
+          <input
+            type="text"
+            id="hospital"
+            name="hospitalName"
+            maxlength="150"
+            placeholder="Enter hospital name"
+            required
+          >
+        </div>
+
+        <!-- Required Date -->
+        <div class="form-group">
+          <label for="required-date">Required date *</label>
+
+          <input
+            type="date"
+            id="required-date"
+            name="requiredDate"
+            required
+          >
+        </div>
+
+        <!-- Information -->
+        <p class="form-disclaimer">
+          Your request will initially have Pending status.
+          Submitting this form does not guarantee blood availability.
+          Our team must review and coordinate your request.
+          This service is not for medical emergencies.
+        </p>
+
+        <!-- Submit -->
+        <button
+          type="submit"
+          class="button button-primary form-submit"
+        >
+          Submit request
+        </button>
+
+        <!-- Feedback -->
+        <p
+          id="form-message"
+          class="form-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+      </form>
+
+    </div>
+
+  </main>
+
+  <script src="forms.js"></script>
+
+</body>
+</html>
