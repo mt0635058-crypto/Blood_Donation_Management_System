@@ -220,87 +220,136 @@ document.querySelectorAll("[data-choice]").forEach((btn) => btn.addEventListener
 const searchCity = document.getElementById("donor-search-city");
 searchCity.innerHTML += CITIES.map((city) => `<option value="${city}">${city}</option>`).join("");
 
-async function loadRequesterDashboard() {
-  const message = document.getElementById("requester-requests-message");
-  message.textContent = "Loading your profile and requests…";
-  try {
-    const [{ profile }, { requests }] = await Promise.all([api("/requester/profile"), api("/requester/requests")]);
-    document.getElementById("requester-name").textContent = `${profile.firstName} ${profile.lastName}`;
-    document.getElementById("requester-contact").textContent = `${profile.email} · ${profile.phone || "Phone not provided"}`;
-    renderRequesterRequests(requests);
-    message.textContent = requests.length ? "Your requests are shown below." : "You have not submitted any blood requests yet.";
-  } catch (error) { message.textContent = error.message; }
-}
-
 
 /* =========================================
    FEATURE 1: ADVANCED REQUEST TRACKING
+   Local sample data for frontend handoff
 ========================================= */
 
-let allRequesterRequests = [];
+const sampleRequesterProfile = {
+    firstName: "Alex",
+    lastName: "Morgan",
+    email: "alex.morgan@example.test",
+    phone: "+20 100 000 0000"
+};
 
+let sampleRequesterRequests = [
+    {
+        id: 101,
+        bloodType: "O+",
+        quantity: 2,
+        hospitalName: "Al Salam International Hospital",
+        location: "Maadi",
+        requiredDate: "2026-12-25",
+        status: "Pending"
+    },
+    {
+        id: 102,
+        bloodType: "A+",
+        quantity: 3,
+        hospitalName: "Dar Al Fouad Hospital",
+        location: "6th of October",
+        requiredDate: "2026-12-27",
+        status: "Cancelled"
+    },
+    {
+        id: 103,
+        bloodType: "B+",
+        quantity: 1,
+        hospitalName: "Cairo University Hospital",
+        location: "Giza",
+        requiredDate: "2026-12-28",
+        status: "Pending"
+    },
+    {
+        id: 104,
+        bloodType: "AB+",
+        quantity: 2,
+        hospitalName: "Ain Shams University Hospital",
+        location: "Abbassia",
+        requiredDate: "2026-12-29",
+        status: "Pending"
+    }
+];
+
+let allRequesterRequests = [];
 let selectedRequestStatus = "All";
 
+/* Load requester dashboard using fictional local data */
+
+function loadRequesterDashboard() {
+
+    const profile = sampleRequesterProfile;
+
+    document.getElementById("requester-name").textContent =
+        `${profile.firstName} ${profile.lastName}`;
+
+    document.getElementById("requester-contact").textContent =
+        `${profile.email} · ${profile.phone}`;
+
+    renderRequesterRequests(sampleRequesterRequests);
+
+    document.getElementById("requester-requests-message").textContent =
+        "Your requests are shown below.";
+
+}
+
+/* Update request statistics and display requests */
 
 function renderRequesterRequests(requests) {
 
     allRequesterRequests = requests;
 
-    // Update statistics
     document.getElementById("total-requests").textContent =
         requests.length;
 
     document.getElementById("pending-requests").textContent =
-        requests.filter(request =>
-            request.status === "Pending"
-        ).length;
+        requests.filter(request => request.status === "Pending").length;
 
     document.getElementById("cancelled-requests").textContent =
-        requests.filter(request =>
-            request.status === "Cancelled"
-        ).length;
+        requests.filter(request => request.status === "Cancelled").length;
 
     displayFilteredRequests();
+
 }
 
+/* Search and filter requests */
 
 function displayFilteredRequests() {
 
-    const list = document.getElementById(
-        "requester-request-list"
-    );
+    const list = document.getElementById("requester-request-list");
 
-    const searchValue = document.getElementById(
-        "request-search"
-    ).value.trim().toLowerCase();
+    const searchValue = document.getElementById("request-search")
+        .value.trim().toLowerCase();
 
-    const filteredRequests = allRequesterRequests.filter(
-        request => {
+    const filteredRequests = allRequesterRequests.filter(request => {
 
-            const matchesStatus =
-                selectedRequestStatus === "All" ||
-                request.status === selectedRequestStatus;
+        const matchesStatus =
+            selectedRequestStatus === "All" ||
+            request.status === selectedRequestStatus;
 
-            const matchesHospital =
-                (request.hospitalName || "")
-                .toLowerCase()
-                .includes(searchValue);
+        const matchesHospital =
+            request.hospitalName.toLowerCase().includes(searchValue);
 
-            return matchesStatus && matchesHospital;
-        }
-    );
+        return matchesStatus && matchesHospital;
+
+    });
 
     list.replaceChildren();
 
     if (filteredRequests.length === 0) {
 
-        const message = document.createElement("p");
+        const emptyMessage = document.createElement("p");
 
-        message.textContent = "No matching requests found.";
+        emptyMessage.className = "dash-muted";
 
-        list.append(message);
+        emptyMessage.textContent =
+            "No matching blood requests found. Try changing your search or filter.";
+
+        list.append(emptyMessage);
 
         return;
+
     }
 
     filteredRequests.forEach(item => {
@@ -309,25 +358,27 @@ function displayFilteredRequests() {
 
         card.className = "requester-request";
 
+        const details = document.createElement("div");
+
         const title = document.createElement("strong");
 
         title.textContent =
-            `${item.bloodType} · ${item.quantity} units`;
+            `${item.bloodType} · ${item.quantity} units needed`;
 
         const hospital = document.createElement("p");
 
         hospital.textContent =
-            `Hospital: ${item.hospitalName || "Not specified"}`;
+            `Hospital: ${item.hospitalName}`;
 
         const location = document.createElement("p");
 
         location.textContent =
-            `Governorate: ${item.location}`;
+            `Location: ${item.location}`;
 
         const date = document.createElement("p");
 
         date.textContent =
-            `Required Date: ${item.requiredDate || "Not specified"}`;
+            `Required Date: ${item.requiredDate}`;
 
         const status = document.createElement("span");
 
@@ -336,62 +387,63 @@ function displayFilteredRequests() {
 
         status.textContent = item.status;
 
-        card.append(title, hospital, location, date, status);
+        details.append(title, hospital, location, date, status);
+
+        card.append(details);
+
+        /* Cancel pending requests */
 
         if (item.status === "Pending") {
 
-            const cancel = document.createElement("button");
+            const cancelButton = document.createElement("button");
 
-            cancel.type = "button";
+            cancelButton.type = "button";
 
-            cancel.className =
+            cancelButton.className =
                 "button button-outline button-small";
 
-            cancel.textContent = "Cancel Request";
+            cancelButton.textContent = "Cancel Request";
 
-            cancel.addEventListener("click", async () => {
+            cancelButton.addEventListener("click", () => {
 
-                cancel.disabled = true;
+                cancelButton.disabled = true;
 
-                try {
+                const requestIndex = sampleRequesterRequests.findIndex(
+                    request => request.id === item.id
+                );
 
-                    await api(
-                        `/requester/requests/${item.id}`,
-                        {
-                            method: "PUT",
-                            body: JSON.stringify({
-                                status: "Cancelled"
-                            })
-                        }
-                    );
+                if (requestIndex !== -1) {
 
-                    await loadRequesterDashboard();
+                    sampleRequesterRequests[requestIndex].status =
+                        "Cancelled";
 
-                } catch (error) {
+                    renderRequesterRequests(sampleRequesterRequests);
 
-                    cancel.disabled = false;
-
-                    showToast(error.message);
+                    document.getElementById(
+                        "requester-requests-message"
+                    ).textContent = "Request cancelled successfully.";
 
                 }
 
             });
 
-            card.append(cancel);
+            card.append(cancelButton);
+
         }
 
         list.append(card);
 
     });
+
 }
 
+/* Hospital search */
 
-// Search by hospital name
 document.getElementById("request-search")
     .addEventListener("input", displayFilteredRequests);
 
+/* Status filters */
 
-// Filter by status
 document.querySelectorAll(".request-filter")
     .forEach(button => {
 
@@ -411,6 +463,7 @@ document.querySelectorAll(".request-filter")
         });
 
     });
+
 
 document.getElementById("donor-search-form").addEventListener("submit", async (event) => {
   event.preventDefault();
