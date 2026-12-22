@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lifeline | Blood Donation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar page-container">
+      <a class="brand" href="#" data-view="home"><span class="brand-cross">✚</span><span>lifeline</span></a>
+      <div class="nav-links">
+        <a href="#how-it-works" data-view="home">How it works</a>
+        <a href="#for-donors" data-view="home">For donors</a>
+        <a href="#help-center" data-view="home">Help center</a>
+      </div>
+      <div class="nav-actions">
+        <div class="nav-guest">
+          <button class="button button-outline button-small" data-view="signin" data-intent="">Sign in</button>
+          <button class="button button-primary button-small" data-view="signup" data-intent="">Get started</button>
+        </div>
+        <div class="nav-user" id="nav-user" hidden>
+          <span>Hi, <b id="nav-name"></b></span>
+          <button class="button button-outline button-small" id="nav-signout" type="button">Sign out</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div id="home-view">
+      <section class="hero-section" id="home">
+        <div class="hero-inner page-container">
+          <div class="hero-copy">
+            <p class="eyebrow">TOGETHER, WE KEEP LIFE FLOWING</p>
+            <h1>Someone’s tomorrow<br class="desktop-break"> starts with you.</h1>
+            <p class="hero-description">Connect with local donors, request blood with confidence, and make every donation count. One community. More life.</p>
+            <div class="hero-actions">
+              <button class="button button-primary" data-view="signup" data-intent="requester">Find a donor <span>→</span></button>
+              <button class="button button-outline" data-view="signin" data-intent="donor">Become a donor</button>
+            </div>
+            <p class="hero-note">Private by design&nbsp; · &nbsp;Coordinated with care</p>
+          </div>
+          <aside class="hero-feature-card">
+            <p class="card-eyebrow">THE POWER OF A SINGLE DONATION</p>
+            <h2>A little of you.<br>A lifetime for someone.</h2>
+            <div class="urgent-request">
+              <div class="blood-type">O+</div>
+              <div><strong>Your community needs you</strong><p>Blood donation starts with one step.</p><span>Join the community</span></div>
+            </div>
+            <div class="hero-card-stats">
+              <div><strong id="stat-active-donors">—</strong><span>Active local donors</span></div>
+              <div><strong>24/7</strong><span>Request tracking</span></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <section class="statistics-section">
+        <div class="statistics-grid page-container">
+          <div class="stat-item"><strong id="stat-completed-donations">—</strong><span>Completed donations</span></div>
+          <div class="stat-item"><strong id="stat-community-donors">—</strong><span>Community donors</span></div>
+          <div class="stat-item"><strong>—</strong><span>Hospital partners</span></div>
+          <div class="stat-item"><strong>One mission</strong><span>More moments together</span></div>
+        </div>
+        <p class="stats-status">Statistics will appear when the website is connected to its backend.</p>
+      </section>
+      <section class="how-section" id="how-it-works"><div class="page-container section-heading"><h2>A simpler path to helping someone.</h2><p>From first connection to confirmed appointment, we’re with you.</p></div></section>
+      <section class="roles-section page-container" id="for-donors">
+        <div class="roles-intro"><h2>Every role makes<br>a real difference.</h2><p>A connected experience for donors, requesters and care teams.</p></div>
+        <div class="role-option"><h3>I need blood</h3><p>Find nearby donors and follow your request every step of the way.</p><button class="button button-primary" data-view="signup" data-intent="requester">Create a request</button></div>
+        <div class="role-option"><h3>I want to donate</h3><p>Share your availability and support a patient in your community.</p><button class="button button-primary" data-view="signup" data-intent="donor">Join as a donor</button></div>
+      </section>
+      <section class="care-section" id="help-center"><div class="page-container">
+        <div class="section-heading care-heading"><h2>Care you can count on.</h2></div>
+        <div class="care-grid">
+          <article><h3>Privacy comes first</h3><p>Medical details are only shared with authorized care teams.</p></article>
+          <article><h3>Human coordination</h3><p>Dedicated coordinators review screening forms and bookings.</p></article>
+          <article><h3>Clear at every step</h3><p>Timely status updates help you know what happens next.</p></article>
+        </div>
+      </div></section>
+    </div>
+
+    <section class="auth-view" id="signin-view" hidden>
+      <div class="auth-layout">
+        <aside class="auth-promo">
+          <div class="promo-brand"><span>✚</span> lifeline</div>
+          <div class="promo-message">
+            <h1>Welcome back to a community that cares.</h1>
+            <p>A secure space to give, find and coordinate blood donations — together.</p>
+          </div>
+          <blockquote>“Knowing someone was ready to help made a difficult day a little easier.”<small>Maya R. · Blood requester</small></blockquote>
+          <small class="promo-foot">YOUR INFORMATION IS ALWAYS HANDLED WITH CARE</small>
+        </aside>
+        <div class="auth-content">
+          <div class="auth-form-wrap">
+            <p class="auth-kicker">WELCOME BACK</p>
+            <h2>Good to see you again</h2>
+            <p class="auth-subtitle">Sign in to manage your donation journey.</p>
+            <form id="signin-form">
+              <label for="signin-email">Email address</label>
+              <input id="signin-email" type="email" placeholder="alex.morgan@email.com" required>
+              <label for="signin-password">Password</label>
+              <input id="signin-password" type="password" placeholder="Enter your password" required>
+              <div class="form-between"><label class="check-label"><input type="checkbox"> Remember me</label><a href="#" id="forgot-link">Forgot password?</a></div>
+              <p class="form-error" id="signin-error" role="alert" hidden></p>
+              <button class="button button-primary submit-button" type="submit">Sign in securely</button>
+            </form>
+            <p class="switch-auth">New to Lifeline? <button class="text-button" data-view="signup">Create an account</button></p>
+            <p class="auth-bottom-note">Can’t access your account? <a href="mailto:support@lifeline.example">Contact support</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-view" id="signup-view" hidden>
+      <div class="auth-layout">
+        <aside class="auth-promo">
+          <div class="promo-brand"><span>✚</span> lifeline</div>
+          <div class="promo-message">
+            <h1>One small step.<br>A life-changing impact.</h1>
+            <p>A secure space to give, find and coordinate blood donations — together.</p>
+          </div>
+          <blockquote>“Knowing someone was ready to help made a difficult day a little easier.”<small>Maya R. · Blood requester</small></blockquote>
+          <small class="promo-foot">YOUR INFORMATION IS ALWAYS HANDLED WITH CARE</small>
+        </aside>
+        <div class="auth-content">
+          <div class="auth-form-wrap signup-wrap">
+            <p class="auth-kicker">JOIN THE COMMUNITY</p>
+            <h2>Join Lifeline</h2>
+            <p class="auth-subtitle" id="signup-subtitle">Choose how you’d like to make a difference.</p>
+            <form id="signup-form">
+              <div id="role-picker">
+                <label>I'm joining as a</label>
+                <div class="role-tabs">
+                  <button type="button" class="role-tab selected" data-role="Blood donor">Blood donor</button>
+                  <button type="button" class="role-tab" data-role="Blood requester">Blood requester</button>
+                </div>
+              </div>
+              <input type="hidden" id="signup-role" value="Blood donor">
+              <div class="signup-fields">
+                <div class="signup-field">
+                  <label for="signup-first-name">First name</label>
+                  <input id="signup-first-name" name="firstName" type="text" placeholder="Alex" autocomplete="given-name" required>
+                </div>
+                <div class="signup-field">
+                  <label for="signup-last-name">Last name</label>
+                  <input id="signup-last-name" name="lastName" type="text" placeholder="Morgan" autocomplete="family-name" required>
+                </div>
+                <div class="signup-field">
+                  <label for="signup-dob">Date of birth</label>
+                  <input id="signup-dob" name="dateOfBirth" type="date" autocomplete="bday" required>
+                </div>
+                <div class="signup-field">
+                  <label for="signup-phone">Phone number</label>
+                  <input id="signup-phone" name="phoneNumber" type="tel" placeholder="+20 1XXXXXXXXX" autocomplete="tel" required>
+                </div>
+              </div>
+              <label for="signup-email">Email address</label>
+              <input id="signup-email" name="email" type="email" placeholder="alex.morgan@email.com" autocomplete="email" required>
+              <label for="signup-password">Password</label>
+              <input id="signup-password" type="password" placeholder="Create a password" minlength="8" required>
+              <small class="field-hint">Use at least 8 characters, including a number.</small>
+              <label class="check-label terms-check"><input type="checkbox" required> I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</label>
+              <p class="form-error" id="signup-error" role="alert" hidden></p>
+              <button class="button button-primary submit-button" type="submit">Create account</button>
+            </form>
+            <p class="switch-auth">Already a member? <button class="text-button" data-view="signin">Sign in</button></p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="hero-section choose-view" id="choose-view" hidden>
+      <div class="hero-inner page-container">
+        <div class="hero-copy">
+          <p class="eyebrow" id="choose-eyebrow">WELCOME BACK</p>
+          <h1>What would you<br class="desktop-break"> like to do today?</h1>
+          <p class="hero-description">Connect with local donors or request blood with confidence. One community. More life.</p>
+          <div class="hero-actions">
+            <button class="button button-primary" type="button" data-choice="find">Find a donor <span>→</span></button>
+            <button class="button button-outline" type="button" data-choice="donor">Become a donor</button>
+          </div>
+          <p class="hero-note">Private by design&nbsp; · &nbsp;Coordinated with care</p>
+        </div>
+        <aside class="hero-feature-card">
+          <p class="card-eyebrow">THE POWER OF A SINGLE DONATION</p>
+          <h2>A little of you.<br>A lifetime for someone.</h2>
+          <div class="urgent-request">
+            <div class="blood-type">O+</div>
+            <div><strong>Your community needs you</strong><p>Blood donation starts with one step.</p><span>Join the community</span></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="requester-view" id="requester-view" hidden>
+      <div class="page-container requester-shell">
+        <p class="crumb">LIFELINE / REQUESTER WORKSPACE</p>
+        <h1 class="dash-title">Requester dashboard</h1>
+        <p class="dash-lead">Manage your blood requests and find available donors in your area.</p>
+        <div class="requester-profile-card">
+          <strong id="requester-name"></strong>
+          <span id="requester-contact"></span>
+        </div>
+        <div class="requester-actions">
+          <a class="button button-primary" href="blood-request.html">Create a blood request</a>
+        </div>
+        <h2 class="dash-h2">Search approved donors</h2>
+        <form id="donor-search-form" class="requester-search">
+          <label>Blood type <select id="donor-search-type"><option value="">Any blood type</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+          <label>Governorate <select id="donor-search-city"><option value="">Any governorate</option></select></label>
+          <button class="button button-primary" type="submit">Search donors</button>
+        </form>
+        <p id="donor-search-message" class="dash-muted" role="status"></p>
+        <div id="donor-results" class="requester-results"></div>
+
+<!-- ADVANCED REQUEST TRACKING -->
+
+<section class="request-tracking">
+
+    <div class="tracking-header">
+        <h2 class="dash-h2">My Blood Requests</h2>
+        <p class="dash-muted">
+            Track and manage all your blood requests in one place.
+        </p>
+    </div>
+
+    <!-- Statistics -->
+    <div class="request-stats">
+
+        <div class="request-stat-card">
+            <span class="stat-icon">📋</span>
+            <h3 id="total-requests">0</h3>
+            <p>Total Requests</p>
+        </div>
+
+        <div class="request-stat-card">
+            <span class="stat-icon">⏳</span>
+            <h3 id="pending-requests">0</h3>
+            <p>Pending Requests</p>
+        </div>
+
+        <div class="request-stat-card">
+            <span class="stat-icon">❌</span>
+            <h3 id="cancelled-requests">0</h3>
+            <p>Cancelled Requests</p>
+        </div>
+
+    </div>
+
+    <!-- Search -->
+    <div class="request-search-container">
+
+        <input
+            type="text"
+            id="request-search"
+            placeholder="Search by hospital name..."
+            aria-label="Search by hospital name"
+        >
+
+    </div>
+
+    <!-- Filters -->
+    <div class="request-filters">
+
+        <button
+            type="button"
+            class="request-filter active"
+            data-status="All">
+            All Requests
+        </button>
+
+        <button
+            type="button"
+            class="request-filter"
+            data-status="Pending">
+            Pending
+        </button>
+
+        <button
+            type="button"
+            class="request-filter"
+            data-status="Cancelled">
+            Cancelled
+        </button>
+
+    </div>
+
+    <!-- Existing message -->
+    <p
+        id="requester-requests-message"
+        class="dash-muted"
+        role="status">
+    </p>
+
+    <!-- Existing requests container -->
+    <div
+        id="requester-request-list"
+        class="request-list">
+    </div>
+
+</section>
+
+      </div>
+    </section>
+
+    <section class="auth-view" id="profile-view" hidden>
+      <div class="auth-layout">
+        <aside class="auth-promo">
+          <div class="promo-brand"><span>✚</span> lifeline</div>
+          <div class="promo-message">
+            <h1>Tell us a little<br>about you.</h1>
+            <p>Your city and availability help us match you with people who need blood nearby.</p>
+          </div>
+          <blockquote>“Knowing someone was ready to help made a difficult day a little easier.”<small>Maya R. · Blood requester</small></blockquote>
+          <small class="promo-foot">YOUR INFORMATION IS ALWAYS HANDLED WITH CARE</small>
+        </aside>
+        <div class="auth-content">
+          <div class="auth-form-wrap">
+            <p class="auth-kicker">DONOR PROFILE</p>
+            <h2>Create your donor profile</h2>
+            <p class="auth-subtitle">Step 1 of 2 · Next, a short medical form.</p>
+            <form id="profile-form">
+              <label for="profile-city">City</label>
+              <div class="search-input">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input id="profile-city" list="city-list" type="text" placeholder="Search or type your city" autocomplete="off" required>
+              </div>
+              <datalist id="city-list"></datalist>
+              <label>Availability status</label>
+              <div class="role-tabs" id="availability-tabs">
+                <button type="button" class="choice-tab" data-availability="available">Available</button>
+                <button type="button" class="choice-tab" data-availability="unavailable">Unavailable</button>
+              </div>
+              <small class="field-hint">You can change this anytime from your workspace.</small>
+              <button class="button button-primary submit-button profile-submit" type="submit">Continue to medical form <span>→</span></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dash" id="dashboard-view" hidden>
+      <header class="dash-header">
+        <a class="brand" href="#"><span class="brand-cross">✚</span><span>lifeline</span></a>
+        <span class="dash-sub">Donor workspace</span>
+        <span class="dash-user"><i id="dash-avatar">J</i><b id="dash-name"></b></span>
+      </header>
+      <div class="dash-body">
+        <aside class="dash-side">
+          <nav>
+            <button type="button" class="side-link active" data-panel="overview"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></button>
+            <button type="button" class="side-link" data-panel="blood"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg><span>Blood requests</span></button>
+            <button type="button" class="side-link" data-panel="medical"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg><span>Medical form</span></button>
+            <button type="button" class="side-link" data-panel="donations"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg><span>My donations</span></button>
+            <button type="button" class="side-link" data-panel="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg><span>My profile</span></button>
+          </nav>
+          <div class="dash-side-foot">
+            <div class="help-card"><strong>Need a hand?</strong><p>Our care team is here to support you.</p><a href="mailto:support@lifeline.example">Contact support →</a></div>
+            <button type="button" class="side-signout" id="dash-signout">Sign out</button>
+          </div>
+        </aside>
+        <div class="dash-main">
+          <div id="overview-panel">
+            <p class="crumb">WORKSPACE / OVERVIEW</p>
+            <h1 class="dash-title" id="greeting">Hello</h1>
+            <p class="dash-lead">Your time can make a life-changing difference.</p>
+
+            <div class="avail-banner" id="avail-banner">
+              <div><strong id="avail-title">You’re available to help</strong><p id="avail-text"></p></div>
+              <span class="avail-pill" id="avail-pill" hidden>Under review</span>
+              <div class="avail-picker" id="avail-picker" hidden>
+                <button type="button" class="avail-btn" id="avail-btn" aria-haspopup="listbox" aria-expanded="false"><span id="avail-btn-label">Available</span> <i>▾</i></button>
+                <ul class="avail-menu" id="avail-menu" role="listbox" hidden>
+                  <li role="option" data-availability="available">Available</li>
+                  <li role="option" data-availability="unavailable">Unavailable</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="stat-cards">
+              <div class="stat-card"><span>Total donations</span><strong id="stat-total">00</strong><small id="stat-total-note"></small></div>
+              <div class="stat-card"><span>Last donation</span><strong id="stat-last">—</strong><small id="stat-last-note"></small></div>
+              <div class="stat-card"><span>Screening status</span><strong id="stat-screening">Pending</strong><small id="stat-screening-note"></small></div>
+            </div>
+
+            <h2 class="dash-h2">Requests near you</h2>
+            <p class="dash-muted" id="requests-sub"></p>
+            <div class="request-list" id="request-list"></div>
+          </div>
+
+          <div id="medical-panel" hidden>
+            <p class="crumb">WORKSPACE / MEDICAL FORM</p>
+            <h1 class="dash-title">Donor health screening</h1>
+            <p class="dash-lead">Your answers help the care team keep you and recipients safe.</p>
+
+            <div class="med-grid" id="med-form-wrap">
+              <form class="med-card" id="medical-form" novalidate>
+                <h2>Health declaration</h2>
+                <p class="dash-muted">Complete before each donation · All fields are required</p>
+                <div id="med-questions"></div>
+                <h3 class="med-section">03&nbsp; Blood type</h3>
+                <p class="med-q-title">What is your blood type?</p>
+                <div class="blood-chips" id="blood-chips">
+                  <button type="button" data-bt="A+">A+</button><button type="button" data-bt="A−">A−</button><button type="button" data-bt="B+">B+</button><button type="button" data-bt="B−">B−</button><button type="button" data-bt="AB+">AB+</button><button type="button" data-bt="AB−">AB−</button><button type="button" data-bt="O+">O+</button><button type="button" data-bt="O−">O−</button>
+                </div>
+                <label class="check-label med-confirm"><input type="checkbox" id="med-confirm"> <span>I confirm my answers are complete and accurate. I consent to an eligibility assessment by the authorized care team.</span></label>
+                <div class="med-actions">
+                  <button class="button button-primary" type="submit">Submit for review</button>
+                </div>
+              </form>
+              <aside class="privacy-card">
+                <h3>Your health stays private</h3>
+                <p>Only authorized coordinators and medical staff can access these answers. They are never shown to blood requesters.</p>
+                <strong>Final eligibility is determined by your medical team.</strong>
+              </aside>
+            </div>
+
+            <div class="submit-success" id="med-success" hidden>
+              <div class="success-check"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+              <h2>Your form has been submitted</h2>
+              <p>Your information will be reviewed, then we will contact you.</p>
+              <button class="button button-primary" type="button" id="go-overview">Go to my workspace</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="script.js"></script>
+</body>
+</html>
