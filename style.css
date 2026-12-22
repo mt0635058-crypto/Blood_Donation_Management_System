@@ -296,3 +296,128 @@
     }
 
 }
+
+/* =========================================
+   FEATURE 2: DONOR RESPONSE AND BOOKING HISTORY
+========================================= */
+
+.activity-stats {
+    margin-bottom: 35px;
+}
+
+.activity-section {
+    margin-top: 35px;
+    margin-bottom: 35px;
+}
+
+.activity-heading {
+    margin-bottom: 18px;
+}
+
+.activity-heading .dash-h2 {
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+
+.activity-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.activity-card {
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    padding: 22px;
+    transition: 0.2s ease;
+}
+
+.activity-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.06);
+}
+
+.activity-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.activity-card-header h3 {
+    color: var(--red);
+    font-size: 16px;
+    margin: 0;
+}
+
+.activity-details {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 20px;
+}
+
+.activity-detail {
+    color: #777;
+    font-size: 12px;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.activity-status {
+    display: inline-block;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.activity-status.status-accepted,
+.activity-status.status-confirmed,
+.activity-status.status-completed {
+    background: #e4f5e9;
+    color: #267443;
+}
+
+.activity-status.status-declined,
+.activity-status.status-cancelled {
+    background: #fbe8e8;
+    color: #a32020;
+}
+
+.activity-status.status-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.activity-error {
+    background: #fdecec;
+    color: #a30000;
+    border-radius: 8px;
+    padding: 18px;
+    font-size: 13px;
+}
+
+@media (max-width: 760px) {
+
+    .activity-details {
+        grid-template-columns: 1fr;
+    }
+
+    .activity-card {
+        padding: 17px;
+    }
+
+    .activity-card-header {
+        align-items: flex-start;
+    }
+
+    .activity-stats {
+        grid-template-columns: 1fr;
+    }
+
+}
