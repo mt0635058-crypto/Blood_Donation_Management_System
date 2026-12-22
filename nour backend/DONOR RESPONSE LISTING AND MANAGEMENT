@@ -1,0 +1,240 @@
+# ==========================================
+# DONOR RESPONSE LISTING AND MANAGEMENT
+# ==========================================
+
+# 1. USER CLASS
+
+class User:
+    def __init__(self, user_id, username, role):
+        self.user_id = user_id
+        self.username = username
+        self.role = role
+
+
+# 2. BLOOD REQUEST CLASS
+
+class BloodRequest:
+    def __init__(self, request_id, requester_id):
+        self.request_id = request_id
+        self.requester_id = requester_id
+
+
+# 3. DONOR RESPONSE CLASS
+
+class DonorResponse:
+    def __init__(self, response_id, request_id, donor_id):
+        self.response_id = response_id
+        self.request_id = request_id
+        self.donor_id = donor_id
+        self.status = "Pending"
+
+
+# 4. RESPONSE MANAGEMENT
+
+class ResponseManagement:
+
+    def __init__(self):
+        self.requests = []
+        self.responses = []
+
+    # Add Blood Request
+    def add_request(self, request_id, requester):
+
+        if requester is None or requester.role != "User":
+            print("Access Denied.")
+            return False
+
+        if self.find_request(request_id) is not None:
+            print("Request already exists.")
+            return False
+
+        request = BloodRequest(
+            request_id, requester.user_id
+        )
+
+        self.requests.append(request)
+        return True
+
+    # Find Blood Request
+    def find_request(self, request_id):
+
+        for request in self.requests:
+            if request.request_id == request_id:
+                return request
+
+        return None
+
+    # Submit Donor Response
+    def add_response(self, donor, request_id):
+
+        if donor is None or donor.role != "Donor":
+            print("Access Denied: Only donors can respond.")
+            return False
+
+        request = self.find_request(request_id)
+
+        if request is None:
+            print("Request not found.")
+            return False
+
+        # Prevent Duplicate Responses
+        for response in self.responses:
+            if (response.request_id == request_id
+                    and response.donor_id == donor.user_id):
+
+                print("Duplicate response is not allowed.")
+                return False
+
+        new_response = DonorResponse(
+            len(self.responses) + 1,
+            request_id,
+            donor.user_id
+        )
+
+        self.responses.append(new_response)
+        print("Response submitted successfully.")
+        return True
+
+    # Check Ownership and Permissions
+    def check_access(self, user, request):
+
+        if user is None or request is None:
+            return False
+
+        if user.role == "Coordinator":
+            return True
+
+        if (user.role == "User"
+                and user.user_id == request.requester_id):
+            return True
+
+        return False
+
+    # List Donor Responses
+    def list_responses(self, user, request_id):
+
+        request = self.find_request(request_id)
+
+        if not self.check_access(user, request):
+            print("Access Denied.")
+            return None
+
+        results = []
+
+        print("\nDonor Responses:")
+
+        for response in self.responses:
+
+            if response.request_id == request_id:
+
+                results.append(response)
+
+                print("Response ID:", response.response_id)
+                print("Donor ID:", response.donor_id)
+                print("Status:", response.status)
+                print("--------------------")
+
+        if not results:
+            print("No responses found.")
+
+        return results
+
+    # Update Response Status
+    def update_status(self, user, response_id, new_status):
+
+        for response in self.responses:
+
+            if response.response_id == response_id:
+
+                request = self.find_request(
+                    response.request_id
+                )
+
+                if not self.check_access(user, request):
+                    print("Access Denied.")
+                    return False
+
+                if new_status not in ["Accepted", "Rejected"]:
+                    print("Invalid status.")
+                    return False
+
+                if response.status != "Pending":
+                    print("Response status cannot be changed.")
+                    return False
+
+                response.status = new_status
+
+                print("Status updated to:", new_status)
+                return True
+
+        print("Response not found.")
+        return False
+
+
+# 5. TESTING
+
+def test_response_management():
+
+    print("\n====== DONOR RESPONSE TESTS ======")
+
+    management = ResponseManagement()
+
+    requester = User(1, "requester1", "User")
+    donor = User(2, "donor1", "Donor")
+    coordinator = User(3, "coordinator1", "Coordinator")
+    other_user = User(4, "user2", "User")
+
+    management.add_request(101, requester)
+
+    # Test 1: Submit Response
+    print("\nTest 1: Donor submitting response")
+    assert management.add_response(donor, 101)
+
+    # Test 2: Prevent Duplicate Response
+    print("\nTest 2: Duplicate response")
+    assert not management.add_response(donor, 101)
+
+    # Test 3: Request Owner Access
+    print("\nTest 3: Requester listing responses")
+    assert len(management.list_responses(requester, 101)) == 1
+
+    # Test 4: Coordinator Access
+    print("\nTest 4: Coordinator listing responses")
+    assert len(management.list_responses(coordinator, 101)) == 1
+
+    # Test 5: Unauthorized Access
+    print("\nTest 5: Other user listing responses")
+    assert management.list_responses(other_user, 101) is None
+
+    # Test 6: Unauthorized Status Update
+    print("\nTest 6: Other user updating status")
+    assert not management.update_status(
+        other_user, 1, "Accepted"
+    )
+
+    # Test 7: Invalid Status
+    print("\nTest 7: Invalid status")
+    assert not management.update_status(
+        requester, 1, "Unknown"
+    )
+
+    # Test 8: Valid Status Update
+    print("\nTest 8: Coordinator updating status")
+    assert management.update_status(
+        coordinator, 1, "Accepted"
+    )
+
+    # Test 9: Invalid Status Transition
+    print("\nTest 9: Changing completed response")
+    assert not management.update_status(
+        requester, 1, "Rejected"
+    )
+
+    print("\nAll 9 tests passed.")
+
+
+# 6. MAIN PROGRAM
+
+if __name__ == "__main__":
+
+    test_response_management()
