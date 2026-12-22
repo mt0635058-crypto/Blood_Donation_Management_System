@@ -1,4 +1,5 @@
-name: Lifeline CI
+name: Lifeline Automated Testing
+run-name: Lifeline Automated Tests
 
 on:
   push:
