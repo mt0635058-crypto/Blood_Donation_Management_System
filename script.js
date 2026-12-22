@@ -807,13 +807,46 @@ function openDashboard(panel) {
   showPanel(panel);
 }
 
+
 function showPanel(name) {
-  Object.entries(panels).forEach(([key, el]) => { el.hidden = key !== name; });
-  document.querySelectorAll(".side-link").forEach((l) => l.classList.toggle("active", l.dataset.panel === name));
-  if (name === "overview") loadDonorData();
-  if (name === "medical") renderMedicalPanel();
-  window.scrollTo({ top: 0 });
+
+    Object.entries(panels).forEach(([key, el]) => {
+
+        el.hidden = key !== name;
+
+    });
+
+    document.querySelectorAll(".side-link").forEach(link => {
+
+        link.classList.toggle(
+            "active",
+            link.dataset.panel === name
+        );
+
+    });
+
+    if (name === "overview") {
+
+        loadDonorData();
+
+    }
+
+    if (name === "medical") {
+
+        renderMedicalPanel();
+
+    }
+
+    if (name === "donations") {
+
+        renderDonorActivity();
+
+    }
+
+    window.scrollTo({ top: 0 });
+
 }
+
 
 document.querySelectorAll(".side-link").forEach((link) => link.addEventListener("click", () => {
   const p = link.dataset.panel;
