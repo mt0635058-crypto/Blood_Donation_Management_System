@@ -422,6 +422,87 @@
               <p>Your information will be reviewed, then we will contact you.</p>
               <button class="button button-primary" type="button" id="go-overview">Go to my workspace</button>
             </div>
+            
+<!-- FEATURE 2: DONOR RESPONSE AND BOOKING HISTORY -->
+
+<div id="donations-panel" hidden>
+
+    <p class="crumb">WORKSPACE / MY DONATIONS</p>
+
+    <h1 class="dash-title">My Donation Activity</h1>
+
+    <p class="dash-lead">
+        View your previous responses and manage your donation appointments.
+    </p>
+
+    <!-- Activity Statistics -->
+
+    <div class="stat-cards activity-stats">
+
+        <div class="stat-card">
+            <span>Total responses</span>
+            <strong id="donor-response-count">0</strong>
+            <small>Your responses to blood requests</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Accepted responses</span>
+            <strong id="donor-accepted-count">0</strong>
+            <small>Requests you agreed to help with</small>
+        </div>
+
+        <div class="stat-card">
+            <span>Total bookings</span>
+            <strong id="donor-booking-count">0</strong>
+            <small>Your donation appointments</small>
+        </div>
+
+    </div>
+
+    <!-- Response History -->
+
+    <section class="activity-section">
+
+        <div class="activity-heading">
+            <h2 class="dash-h2">Response History</h2>
+
+            <p class="dash-muted">
+                All your previous responses to blood donation requests.
+            </p>
+        </div>
+
+        <div
+            id="donor-response-history"
+            class="activity-list"
+            aria-live="polite">
+        </div>
+
+    </section>
+
+    <!-- Booking History -->
+
+    <section class="activity-section">
+
+        <div class="activity-heading">
+            <h2 class="dash-h2">Booking History</h2>
+
+            <p class="dash-muted">
+                Your scheduled and previous donation appointments.
+            </p>
+        </div>
+
+        <div
+            id="donor-booking-history"
+            class="activity-list"
+            aria-live="polite">
+        </div>
+
+    </section>
+
+</div>
+
+<!-- END FEATURE 2 -->
+
           </div>
         </div>
       </div>
