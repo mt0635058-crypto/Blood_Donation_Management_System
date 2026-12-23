@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: lifeline-demo
+    runtime: python
+    plan: free
+    branch: system-integration
+    autoDeployTrigger: off
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 backend.app:app
+    healthCheckPath: /api/ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: LIFELINE_DEPLOYMENT
+        value: demo
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: FLASK_COOKIE_SECURE
+        value: "true"
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: lifeline_demo
+      - key: DB_SSL_CA
+        sync: false

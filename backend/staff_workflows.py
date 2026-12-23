@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request, session
 
 from workflow_rules import (
     OPEN_REQUESTS, REQUEST_TRANSITIONS, BOOKING_TRANSITIONS, DONATION_TRANSITIONS,
-    lock_request, lock_donor, require_approved, booking_context, reopen_after_cancel,
+    lock_request, lock_donor, require_approved, booking_context, reopen_after_cancel, booking_capacity,
 )
 
 staff = Blueprint("staff_workflows", __name__, url_prefix="/api")
@@ -193,6 +193,8 @@ def create_staff_workflows(db_cursor, api_error):
                 raise api_error("The request is closed or the appointment is after its required date.", 409)
             if donor["Blood_Type"] != req["Blood_Type"] or donor["City"] != req["Location"]:
                 raise api_error("The donor no longer matches the request.", 409)
+            if not booking_capacity(cursor, req):
+                raise api_error("All requested units already have active or completed bookings.", 409)
             cursor.execute("SELECT Response_Status FROM donor_response WHERE Response_ID=%s FOR UPDATE", (response_id,))
             response = cursor.fetchone()
             if not response or response["Response_Status"] != "Accepted":

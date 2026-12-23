@@ -6,8 +6,7 @@ in a disposable MySQL service, checks frontend JavaScript syntax and runs the
 Python unittest suite.
 
 The workflow uses a fictional test database and test-only credentials. It does
-not use repository secrets or connect to the local project database. Deployment
-is a separate step and is not configured yet.
+not use repository secrets or connect to the local project database. The optional deployment job is described in [deployment](deployment.md).
 
 Run the fast, database-independent tests from the repository root after
 installing `backend/requirements.txt`.

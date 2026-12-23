@@ -23,7 +23,10 @@ from requesters import requesters  # noqa: E402
 from staff_workflows import create_staff_workflows  # noqa: E402
 from account_recovery import create_recovery, password_stamp, limited, clear_limit  # noqa: E402
 from staff_accounts import provision_accounts, migrate_staff_roles  # noqa: E402
-from workflow_rules import OPEN_REQUESTS, lock_request, lock_donor, require_approved  # noqa: E402
+from deployment_settings import validate_demo_environment  # noqa: E402
+from workflow_rules import OPEN_REQUESTS, lock_request, lock_donor, require_approved, booking_capacity  # noqa: E402
+
+DEMO_DEPLOYMENT = validate_demo_environment(os.environ)
 
 app = Flask(__name__, static_folder=None)
 app.secret_key = os.getenv("FLASK_SECRET_KEY") or secrets.token_hex(32)
@@ -31,7 +34,7 @@ DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_urlsafe(32))
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.getenv("FLASK_COOKIE_SECURE", "false").lower() == "true",
+    SESSION_COOKIE_SECURE=DEMO_DEPLOYMENT or os.getenv("FLASK_COOKIE_SECURE", "false").lower() == "true",
     MAX_CONTENT_LENGTH=32 * 1024,
     PERMANENT_SESSION_LIFETIME=timedelta(days=14),
 )
@@ -39,6 +42,8 @@ app.config.update(
 origins = [item.strip() for item in os.getenv(
     "CORS_ORIGINS", "http://localhost:5000,http://127.0.0.1:5000,http://localhost:5500,http://127.0.0.1:5500"
 ).split(",") if item.strip()]
+if DEMO_DEPLOYMENT:
+    origins = [os.environ["PUBLIC_BASE_URL"].rstrip("/")]
 CORS(app, resources={r"/api/*": {"origins": origins}}, supports_credentials=True)
 app.register_blueprint(requesters)
 
@@ -230,14 +235,29 @@ def home():
 
 @app.get("/<path:asset>")
 def frontend_asset(asset):
-    if asset in {"script.js", "style.css", "blood-request.html", "forms.css", "forms.js", "staff.html", "staff.css", "staff.js", "staff-workflows.js", "accessibility.css", "accessibility.js", "policies.html", "support.html", "recovery.js"}:
+    if asset in {"script.js", "style.css", "blood-request.html", "forms.css", "forms.js", "staff.html", "staff.css", "staff.js", "staff-workflows.js", "accessibility.css", "accessibility.js", "policies.html", "support.html", "recovery.js", "demo-notice.js", "demo-notice.css"}:
         return send_from_directory(PROJECT_DIR, asset)
     raise ApiError("Not found.", 404)
 
 
 @app.get("/api/health")
 def health():
-    return jsonify({"message": "Blood Donation Management System API", "status": "running"})
+    return jsonify({"message": "Blood Donation Management System API", "status": "running", "demo": DEMO_DEPLOYMENT, "revision": os.getenv("RENDER_GIT_COMMIT") if DEMO_DEPLOYMENT else None})
+
+
+@app.get("/api/ready")
+def ready():
+    connection, cursor = db_cursor()
+    try:
+        # Check schema availability without retrieving any user data.
+        cursor.execute("SELECT User_ID FROM users LIMIT 0")
+        cursor.fetchall()
+        cursor.execute("SELECT Booking_ID FROM booking LIMIT 0")
+        cursor.fetchall()
+        return jsonify({"status": "ready"})
+    finally:
+        cursor.close()
+        connection.close()
 
 
 @app.get("/db-check")
@@ -446,6 +466,8 @@ def donor_overview():
                 "SELECT br.Request_ID, br.Blood_Type, br.Quantity, br.Hospital_Name, br.Location, br.Required_Date "
                 "FROM blood_request br WHERE br.Request_Status IN ('Approved','Processing') AND br.Required_Date>=CURDATE() "
                 "AND br.Blood_Type=%s AND br.Location=%s AND br.Requester_ID<>%s "
+                "AND (SELECT COUNT(*) FROM booking b JOIN donor_response r ON r.Response_ID=b.Response_ID "
+                "WHERE r.Request_ID=br.Request_ID AND (b.Booking_Status IN ('Pending','Confirmed') OR b.Donation_Status='Completed')) < br.Quantity "
                 "AND NOT EXISTS (SELECT 1 FROM donor_response dr WHERE dr.Request_ID=br.Request_ID AND dr.Donor_ID=%s AND dr.Response_Status<>'Pending') "
                 "ORDER BY br.Required_Date LIMIT 20",
                 (profile["Blood_Type"], profile["City"], user_id, user_id),
@@ -602,6 +624,8 @@ def respond_to_request():
             or req["Required_Date"] < date.today() or req["Blood_Type"] != donor["Blood_Type"]
             or req["Location"] != donor["City"] or req["Requester_ID"] == user_id):
             raise ApiError("This request is unavailable or does not match your profile.", 409)
+        if not booking_capacity(cursor, req):
+            raise ApiError("This request already has enough active or completed bookings.", 409)
         # The request lock serializes all responses to this request.
         cursor.execute("SELECT Response_ID, Response_Status FROM donor_response WHERE Request_ID=%s AND Donor_ID=%s", (request_id, user_id))
         prior = cursor.fetchall()

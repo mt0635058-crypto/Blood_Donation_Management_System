@@ -5,6 +5,12 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      deploy_demo:
+        description: Deploy the tested revision to the configured public demo
+        type: boolean
+        default: false
+        required: true
 
 permissions:
   contents: read
@@ -53,9 +59,36 @@ jobs:
           node --check recovery.js
           node --check accessibility.js
           node --check staff.js
+          node --check demo-notice.js
           node --check staff-workflows.js
           node --test tests/staff-ui.test.cjs
       - name: Initialize isolated test schema
         run: python scripts/init_test_db.py
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Smoke test production server
+        run: |
+          gunicorn --bind 127.0.0.1:8765 --workers 1 --threads 2 backend.app:app > /tmp/lifeline-gunicorn.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/api/ready
+          curl --fail --silent --show-error http://127.0.0.1:8765/ > /dev/null
+
+  deploy-demo:
+    needs: test
+    if: >-
+      github.ref == 'refs/heads/system-integration' &&
+      github.event_name == 'workflow_dispatch' && inputs.deploy_demo == true
+    runs-on: ubuntu-latest
+    environment: lifeline-demo
+    concurrency:
+      group: lifeline-demo-deployment
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - name: Deploy tested revision and verify readiness
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          LIFELINE_DEMO_URL: ${{ vars.LIFELINE_DEMO_URL }}
+          DEPLOY_REVISION: ${{ github.sha }}
+        run: python scripts/trigger_render_deploy.py

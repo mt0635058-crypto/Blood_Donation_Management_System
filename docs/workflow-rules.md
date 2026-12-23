@@ -18,7 +18,8 @@ A coordinator can complete a Processing request after a completed donation,
 after outstanding bookings are resolved, and after explicitly confirming that
 the requested quantity was fulfilled. The current schema does not record units
 collected per booking. Fulfillment therefore requires a staff confirmation.
-Automatic quantity accounting requires an agreed schema change and a process
+The API limits active and completed bookings to the requested quantity as a
+conservative reservation rule. Automatic quantity accounting requires an agreed schema change and a process
 for recording actual units.
 
 ## Concurrency and access

@@ -10,6 +10,9 @@ load_dotenv()
 
 def get_db_connection():
     try:
+        tls = {}
+        if os.getenv("DB_SSL_CA"):
+            tls = {"ssl_ca": os.environ["DB_SSL_CA"], "ssl_verify_cert": True, "ssl_verify_identity": True}
         connection = mysql.connector.connect(
             host=os.getenv("DB_HOST"),
             port=int(os.getenv("DB_PORT", 3306)),
@@ -17,6 +20,7 @@ def get_db_connection():
             password=os.getenv("DB_PASSWORD"),
             database=os.getenv("DB_NAME"),
             connection_timeout=5,
+            **tls,
         )
         if connection.is_connected():
             # Lock parent rows explicitly in workflow transactions. READ COMMITTED

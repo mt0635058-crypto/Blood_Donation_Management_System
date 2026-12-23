@@ -3,3 +3,12 @@ __pycache__/
 *.pyc
 .env
 .vscode/
+# Local environments and private configuration
+.env.*
+!.env.example
+.venv/
+venv/
+.pytest_cache/
+.coverage
+*.log
+*.key

@@ -212,6 +212,62 @@ class MySQLWorkflowTests(unittest.TestCase):
 
 
 
+    def test_booking_capacity_prevents_overbooking_and_releases_cancelled_slots(self):
+        from datetime import datetime
+        from werkzeug.security import generate_password_hash
+
+        donors = []
+        forms = []
+        for _ in range(2):
+            self.client = application.app.test_client()
+            self.register("Donor")
+            donors.append(self.client)
+            self.assertEqual(self.client.put("/api/donor/profile", json={"city": "Cairo", "availability": "available"}).status_code, 202)
+            form = self.client.post("/api/donor/medical-form", json={
+                "bloodType": "O+", "consent": True, "answers": {str(i): "no" for i in range(1, 10)},
+            })
+            self.assertEqual(form.status_code, 201)
+            forms.append(form.json["formId"])
+
+        def staff_client(role):
+            email = f"ci-{uuid.uuid4().hex}@example.test"
+            connection = application.get_db_connection()
+            cursor = connection.cursor()
+            try:
+                cursor.execute("INSERT INTO users (First_Name,Last_Name,Email,Password_Hash,user_role) VALUES (%s,%s,%s,%s,%s)",
+                               ("Test", "Staff", email, generate_password_hash("Test-only-password-42"), role))
+                connection.commit()
+            finally:
+                cursor.close()
+                connection.close()
+            client = application.app.test_client()
+            self.assertEqual(client.post("/api/auth/login", json={"email": email, "password": "Test-only-password-42"}).status_code, 200)
+            return client
+
+        medical = staff_client("Medical Staff")
+        coordinator = staff_client("Coordinator")
+        for form_id in forms:
+            self.assertEqual(medical.put(f"/api/staff/medical-forms/{form_id}", json={"decision": "Approved"}).status_code, 200)
+        self.client = application.app.test_client()
+        self.register("Requester")
+        request = self.client.post("/api/requester/requests", json={
+            "bloodType": "O+", "quantity": 1, "location": "Cairo", "hospitalName": "Fictional Capacity Hospital",
+            "requiredDate": (date.today() + timedelta(days=7)).isoformat(),
+        })
+        request_id = request.json["request"]["id"]
+        self.assertEqual(coordinator.put(f"/api/requests/{request_id}/status", json={"status": "Approved"}).status_code, 200)
+        for donor in donors:
+            self.assertEqual(donor.post("/api/donor/responses", json={"requestId": request_id, "response": "accept"}).status_code, 201)
+        responses = [r["Response_ID"] for r in coordinator.get("/api/staff/workspace").json["responses"] if r["Request_ID"] == request_id]
+        self.assertEqual(len(responses), 2)
+        appointment = (datetime.now() + timedelta(days=2)).replace(microsecond=0).isoformat()
+        first = coordinator.post("/api/staff/bookings", json={"responseId": responses[0], "appointment": appointment})
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(coordinator.post("/api/staff/bookings", json={"responseId": responses[1], "appointment": appointment}).status_code, 409)
+        self.assertNotIn(request_id, [r["id"] for r in donors[1].get("/api/donor/overview").json["donor"]["requests"]])
+        self.assertEqual(coordinator.put(f"/api/staff/bookings/{first.json['bookingId']}/status", json={"status": "Cancelled"}).status_code, 200)
+        self.assertEqual(coordinator.post("/api/staff/bookings", json={"responseId": responses[1], "appointment": appointment}).status_code, 201)
+
     def test_password_recovery_revokes_sessions_and_token(self):
         data, _ = self.register("Requester")
         second = application.app.test_client()

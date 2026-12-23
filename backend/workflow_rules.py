@@ -71,6 +71,16 @@ def booking_context(cursor, booking_id, error):
     return req, donor, booking
 
 
+def booking_capacity(cursor, req):
+    """Each active or completed booking reserves at least one requested unit."""
+    cursor.execute(
+        "SELECT COUNT(*) AS total FROM booking b JOIN donor_response r ON r.Response_ID=b.Response_ID "
+        "WHERE r.Request_ID=%s AND (b.Booking_Status IN ('Pending','Confirmed') OR b.Donation_Status='Completed')",
+        (req["Request_ID"],),
+    )
+    return cursor.fetchone()["total"] < req["Quantity"]
+
+
 def reopen_after_cancel(cursor, req):
     """Return a processing request to Approved when no confirmed or completed booking remains."""
     if req["Request_Status"] != "Processing":

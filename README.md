@@ -156,13 +156,13 @@ The database uses Primary Keys and Foreign Keys to establish relationships and m
 
 The ER Diagram illustrates the database entities, their attributes, and the relationships between them.
 
-![Entity Relationship Diagram](docs/images/ERD.png)
+See the [database relationship model](docs/technical-documentation.md#12-sequence-and-data-models) and `database/schema.sql`.
 
 ### 9.2 Use Case Diagram
 
 The Use Case Diagram illustrates the system actors and the interactions and functions available to each actor.
 
-![Use Case Diagram](docs/images/UseCase.png)
+Open the [Use Case Diagram](docs/diagrams/lifeline-use-case.drawio) and [Class Diagram](docs/diagrams/lifeline-class-diagram.drawio) in Draw.io.
 
 ---
 
@@ -249,7 +249,7 @@ Run `python -m unittest discover -s tests -v` and `node --test tests/staff-ui.te
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET/PUT /api/donor/profile`, `PUT /api/donor/availability`, `GET /api/donor/overview`, `POST /api/donor/medical-form`, `POST /api/donor/responses`
 - `GET /api/requester/profile`, `GET/POST /api/requester/requests`, `PUT /api/requester/requests/<id>`, `GET /api/donors/search`
-- `GET /api/stats`
+- `GET /api/stats`, `GET /api/health`, `GET /api/ready`
 - Donor city and availability are held in the signed session until blood type and all nine schema-backed medical answers are submitted. The donor profile and form are then stored together. Review defaults to `Pending` and is never approved automatically.
 - Donor search returns available donors whose latest medical review is approved. Matching uses exact blood type and governorate. Requesters can view and cancel their own pending requests.
 - Coordinators manage requests and bookings. Medical staff review forms and record donation outcomes.
@@ -279,11 +279,16 @@ Run the Flask application and open its local URL as described under **Local inte
 
 ## 🚀 15. Project Status
 
-**Current Status:** Under Development
+**Current Status:** Integrated educational application with automated tests.
 
-The initial database schema has been created using MySQL, including the required tables, primary keys, foreign keys, and database constraints.
+- [Software Requirements Specification](docs/SRS.md)
+- [Technical documentation](docs/technical-documentation.md)
+- [Scrum meeting summaries](https://github.com/mt0635058-crypto/Blood_Donation_Management_System/tree/docs/srs-only/docs/scrum) are maintained on the documentation branch.
+- [CI](docs/ci.md) and [deployment instructions](docs/deployment.md)
 
-Frontend and backend development will follow the database design phase.
+Public deployment is not configured yet. A live link will be added after
+approval, hosting setup and successful deployment. Clinical use requires
+independent review.
 
 ---
 
