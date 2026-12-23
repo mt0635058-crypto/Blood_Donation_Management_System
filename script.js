@@ -263,6 +263,16 @@ function formatDate(iso) {
   return { short: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }), year: d.getFullYear() };
 }
 
+
+/* Time needed between two donations (same as the medical form question: "donated in the last 3 months"). */
+const DONATION_GAP_MONTHS = 3;
+function getEligibility() {
+  if (!donor.lastDonation) return { eligible: true, nextDate: null };      // never donated
+  const next = new Date(donor.lastDonation.date);
+  next.setMonth(next.getMonth() + DONATION_GAP_MONTHS);
+  return { eligible: next <= new Date(), nextDate: next };
+}
+
 function renderOverview() {
   document.getElementById("greeting").textContent = "Hello, " + (session.name || "there");
 
