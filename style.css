@@ -118,3 +118,11 @@
 #role-picker>label{display:block;font-size:11px;font-weight:700;margin:16px 0 7px}
 .avail-pill{background:#fff;color:var(--red);border-radius:20px;padding:9px 18px;font-size:11px;font-weight:700;white-space:nowrap}
 .med-actions{grid-template-columns:1fr}
+
+/* ===== Eligibility card ===== */
+.eligibility-card{margin-top:16px;background:#fff;border-radius:8px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.eligibility-card span{display:block;font-size:11px;color:#777;margin-bottom:8px}
+.eligibility-card strong{font-size:17px}
+.eligibility-card small{font-size:10px;color:#888;max-width:280px;text-align:right}
+.eligibility-card.ok strong{color:#2e9d5b}
+@media(max-width:860px){.eligibility-card{flex-direction:column;align-items:flex-start}.eligibility-card small{text-align:left}}
