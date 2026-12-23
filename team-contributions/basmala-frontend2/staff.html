@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lifeline | Staff workspace</title>
+  <link rel="stylesheet" href="staff.css">
+  <script src="staff.js" defer></script>
+  <script src="staff-workflows.js" defer></script>
+</head>
+<body class="staff-app">
+  <header class="staff-header">
+    <a class="staff-brand" href="index.html"><span aria-hidden="true">✚</span> lifeline</a>
+    <span>Staff workspace</span>
+    <a class="staff-home" href="index.html">Back to home</a>
+  </header>
+  <div class="staff-layout">
+    <aside class="staff-sidebar">
+      <nav aria-label="Staff navigation" id="staff-nav"></nav>
+      <p class="staff-demo-note">Local preview · Fictional sample data</p>
+    </aside>
+    <main class="staff-main" id="staff-main">
+      <div class="staff-toolbar">
+        <label for="sample-mode">Sample data state</label>
+        <select id="sample-mode">
+          <option value="ready">Ready</option>
+          <option value="loading">Loading</option>
+          <option value="empty">Empty</option>
+          <option value="error">Error</option>
+        </select>
+        <label class="staff-check"><input type="checkbox" id="simulate-save-error"> Simulate save error</label>
+      </div>
+      <div id="staff-feedback" role="status" aria-live="polite"></div>
+      <div id="staff-content"></div>
+    </main>
+  </div>
+</body>
+</html>

@@ -95,6 +95,65 @@ class MySQLWorkflowTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/stats").status_code, 200)
         self.assertEqual(self.client.get("/api/donor/profile").status_code, 403)
 
+    def test_staff_booking_workflow(self):
+        from datetime import datetime
+        from werkzeug.security import generate_password_hash
+
+        donor_client = self.client
+        self.register("Donor")
+        self.assertEqual(donor_client.put("/api/donor/profile", json={"city": "Cairo", "availability": "available"}).status_code, 202)
+        form = donor_client.post("/api/donor/medical-form", json={
+            "bloodType": "O+", "consent": True, "answers": {str(i): "no" for i in range(1, 10)},
+        })
+        self.assertEqual(form.status_code, 201)
+        form_id = form.json["formId"]
+
+        self.client = application.app.test_client()
+        requester = self.client
+        self.register("Requester")
+        created = requester.post("/api/requester/requests", json={
+            "bloodType": "O+", "quantity": 1, "location": "Cairo",
+            "hospitalName": "Fictional CI Hospital",
+            "requiredDate": (date.today() + timedelta(days=7)).isoformat(),
+        })
+        self.assertEqual(created.status_code, 201)
+        request_id = created.json["request"]["id"]
+
+        def staff_client(role):
+            email = f"ci-{uuid.uuid4().hex}@example.test"
+            connection = application.get_db_connection()
+            cursor = connection.cursor()
+            try:
+                cursor.execute(
+                    "INSERT INTO users (First_Name,Last_Name,Email,Password_Hash,user_role) VALUES (%s,%s,%s,%s,%s)",
+                    ("Test", "Staff", email, generate_password_hash("Test-only-password-42"), role),
+                )
+                connection.commit()
+            finally:
+                cursor.close()
+                connection.close()
+            client = application.app.test_client()
+            self.assertEqual(client.post("/api/auth/login", json={"email": email, "password": "Test-only-password-42"}).status_code, 200)
+            return client
+
+        coordinator = staff_client("Coordinator")
+        medical = staff_client("Medical Staff")
+        self.assertEqual(donor_client.get("/api/staff/workspace").status_code, 403)
+        self.assertEqual(medical.put(f"/api/staff/medical-forms/{form_id}", json={"decision": "Approved"}).status_code, 200)
+        self.assertEqual(donor_client.post("/api/donor/responses", json={"requestId": request_id, "response": "accept"}).status_code, 201)
+        workspace = coordinator.get("/api/staff/workspace")
+        self.assertEqual(workspace.status_code, 200)
+        response_id = next(r["Response_ID"] for r in workspace.json["responses"] if r["Request_ID"] == request_id)
+        self.assertEqual(requester.get(f"/api/requests/{request_id}/responses").status_code, 200)
+        appointment = (datetime.now() + timedelta(days=2)).replace(microsecond=0).isoformat()
+        booking = coordinator.post("/api/staff/bookings", json={"responseId": response_id, "appointment": appointment})
+        self.assertEqual(booking.status_code, 201)
+        booking_id = booking.json["bookingId"]
+        self.assertEqual(coordinator.put(f"/api/staff/bookings/{booking_id}/status", json={"status": "Confirmed"}).status_code, 200)
+        self.assertEqual(medical.put(f"/api/staff/bookings/{booking_id}/donation-status", json={"status": "In_Progress"}).status_code, 409)
+        self.assertEqual(medical.get("/api/staff/workspace").json["requests"], [])
+
+
 
 if __name__ == "__main__":
     unittest.main()

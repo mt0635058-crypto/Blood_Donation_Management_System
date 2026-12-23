@@ -126,7 +126,7 @@ def home():
 
 @app.get("/<path:asset>")
 def frontend_asset(asset):
-    if asset in {"script.js", "style.css", "blood-request.html", "forms.css", "forms.js"}:
+    if asset in {"script.js", "style.css", "blood-request.html", "forms.css", "forms.js", "staff.html", "staff.css", "staff.js", "staff-workflows.js", "accessibility.css", "accessibility.js"}:
         return send_from_directory(PROJECT_DIR, asset)
     raise ApiError("Not found.", 404)
 

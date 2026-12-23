@@ -8,7 +8,7 @@ if (bloodRequestForm) {
   const today = new Date();
   const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   dateInput.min = localToday;
-  const apiBase = location.port === "5000" ? "/api" : "http://127.0.0.1:5000/api";
+  const apiBase = location.protocol !== "file:" && location.port !== "5500" && location.port !== "5501" ? "/api" : "http://127.0.0.1:5000/api";
   fetch(`${apiBase}/auth/me`, { credentials: "include" }).then(async (response) => {
     if (!response.ok) window.location.replace("/?requesterAuth=1");
   }).catch(() => setMessage("Cannot reach the server. Start the Flask app and try again.", "error"));

@@ -10,7 +10,7 @@ const views = {
 
 /* ---------- App state ---------- */
 const session = { name: "", email: "", role: "", intent: null, loggedIn: false };
-const API_BASE = location.port === "5000" ? "/api" : "http://127.0.0.1:5000/api";
+const API_BASE = location.protocol !== "file:" && location.port !== "5500" && location.port !== "5501" ? "/api" : "http://127.0.0.1:5000/api";
 async function api(path, options = {}) {
   let response;
   try {
@@ -133,14 +133,16 @@ function updateNav() {
   document.querySelector(".nav-guest").hidden = session.loggedIn;
   document.getElementById("nav-user").hidden = !session.loggedIn;
   document.getElementById("nav-name").textContent = session.name;
+  document.getElementById("staff-link").hidden = !["Coordinator", "Medical Staff"].includes(session.role);
 }
 
 function afterAuth(isSignup) {
   session.loggedIn = true;
   updateNav();
+  if (["Coordinator", "Medical Staff"].includes(session.role)) { window.location.href = "staff.html"; return; }
   const wantsDonor = session.role === "Donor" && (session.intent === "donor" || isSignup);
   session.intent = null;
-  if (wantsDonor) startDonorFlow();
+  if (session.role === "Donor") startDonorFlow();
   else if (session.role === "Requester") openRequesterDashboard();
   else showView("choose");
 }
@@ -176,7 +178,7 @@ document.getElementById("signin-form").addEventListener("submit", async (event) 
     document.getElementById("signin-form").reset();
     if (session.role === "Donor") {
       const result = await api("/donor/profile");
-      Object.assign(donor, newDonor(), result.profile || {});
+      Object.assign(donor, newDonor(), result.profile || {}, { formSubmitted: Boolean(result.profile) });
     }
     afterAuth(false);
   } catch (error) { showAuthError("signin-error", error.message); }
@@ -252,6 +254,28 @@ function renderRequesterRequests(requests) {
     const meta = document.createElement("p");
     meta.textContent = `${item.hospitalName || "Hospital not specified"} · ${item.location} · Needed ${item.requiredDate || "date not set"}`;
     details.append(title, meta); card.append(details);
+    const responseButton = document.createElement("button");
+    responseButton.type = "button";
+    responseButton.className = "button button-outline button-small";
+    responseButton.textContent = "View responses";
+    const responseList = document.createElement("div");
+    responseList.hidden = true;
+    responseButton.addEventListener("click", async () => {
+      if (!responseList.hidden) { responseList.hidden = true; return; }
+      responseList.hidden = false;
+      responseList.textContent = "Loading responses...";
+      try {
+        const { responses } = await api(`/requests/${item.id}/responses`);
+        responseList.replaceChildren();
+        if (!responses.length) responseList.textContent = "No responses yet.";
+        for (const response of responses) {
+          const row = document.createElement("p");
+          row.textContent = "Response " + response.Response_ID + " · " + response.Response_Status;
+          responseList.append(row);
+        }
+      } catch (error) { responseList.textContent = error.message; }
+    });
+    card.append(responseButton, responseList);
     if (item.status === "Pending") {
       const cancel = document.createElement("button");
       cancel.className = "button button-outline button-small"; cancel.type = "button"; cancel.textContent = "Cancel request";
@@ -454,6 +478,12 @@ function renderOverview() {
     : donor.screeningReviewedAt ? "Reviewed " + formatDate(donor.screeningReviewedAt).short + " " + formatDate(donor.screeningReviewedAt).year
     : "Reviewed by our care team";
 
+  const eligibility = document.getElementById("eligibility-card");
+  if (eligibility) {
+    eligibility.hidden = !approved;
+    document.getElementById("eligibility-title").textContent = "Screening approved";
+    document.getElementById("eligibility-note").textContent = "Medical staff must confirm eligibility for each donation.";
+  }
   // Requests
   document.getElementById("requests-sub").textContent =
     "Compatible with " + (donor.bloodType || "your blood type") +
@@ -572,11 +602,12 @@ async function restoreSession() {
     updateNav();
     if (user.role === "Donor") {
       const result = await api("/donor/profile");
-      Object.assign(donor, newDonor(), result.profile || result.draft || {});
+      Object.assign(donor, newDonor(), result.profile || result.draft || {}, { formSubmitted: Boolean(result.profile) });
       startDonorFlow();
     } else if (user.role === "Requester") {
       openRequesterDashboard();
-    } else { updateNav(); showView("home"); }
+    } else if (["Coordinator", "Medical Staff"].includes(user.role)) { window.location.href = "staff.html"; }
+    else { updateNav(); showView("home"); }
   } catch (_) { updateNav(); }
 }
 if (new URLSearchParams(window.location.search).get("requesterAuth") === "1") {

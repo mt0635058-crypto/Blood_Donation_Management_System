@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lifeline | Staff workspace</title>
+  <link rel="stylesheet" href="staff.css">
+  <script src="staff.js" defer></script>
+  <script src="staff-workflows.js" defer></script>
+</head>
+<body class="staff-app">
+  <header class="staff-header">
+    <a class="staff-brand" href="/">Lifeline</a>
+    <span>Staff workspace</span>
+    <a class="staff-home" href="/">Home</a>
+    <button class="staff-button" id="staff-logout" type="button">Log out</button>
+  </header>
+  <div class="staff-layout">
+    <aside class="staff-sidebar"><nav aria-label="Staff navigation" id="staff-nav"></nav></aside>
+    <main class="staff-main">
+      <div id="staff-feedback" role="status" aria-live="polite"></div>
+      <div id="staff-content" aria-live="polite">Loading workspace...</div>
+    </main>
+  </div>
+</body>
+</html>

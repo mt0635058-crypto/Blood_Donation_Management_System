@@ -419,3 +419,5 @@
     }
 
 }
+
+.eligibility-card{margin:16px 0;background:#fff;border:1px solid #e4e4e4;border-radius:8px;padding:18px;display:flex;justify-content:space-between;gap:12px;align-items:center}.eligibility-card span,.eligibility-card small{display:block;color:#666;font-size:12px}.eligibility-card strong{font-size:16px;color:#276b45}@media(max-width:760px){.eligibility-card{flex-direction:column;align-items:flex-start}}

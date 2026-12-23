@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lifeline | Blood Donation</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="accessibility.css">
 </head>
 <body>
   <header class="site-header">
     <nav class="navbar page-container">
       <a class="brand" href="#" data-view="home"><span class="brand-cross">✚</span><span>lifeline</span></a>
       <div class="nav-links">
+        <a id="staff-link" href="staff.html" hidden>Staff workspace</a>
         <a href="#how-it-works" data-view="home">How it works</a>
         <a href="#for-donors" data-view="home">For donors</a>
         <a href="#help-center" data-view="home">Help center</a>
@@ -380,6 +382,10 @@
               <div class="stat-card"><span>Screening status</span><strong id="stat-screening">Pending</strong><small id="stat-screening-note"></small></div>
             </div>
 
+            <div class="eligibility-card" id="eligibility-card" hidden>
+              <div><span>Screening</span><strong id="eligibility-title"></strong></div>
+              <small id="eligibility-note"></small>
+            </div>
             <h2 class="dash-h2">Requests near you</h2>
             <p class="dash-muted" id="requests-sub"></p>
             <div class="request-list" id="request-list"></div>
@@ -506,5 +512,6 @@
   </main>
   <div class="toast" id="toast" role="status"></div>
   <script src="script.js"></script>
+  <script src="accessibility.js"></script>
 </body>
 </html>

@@ -177,4 +177,42 @@ def create_staff_workflows(db_cursor, api_error):
             cursor.close()
             connection.close()
 
+
+    @staff.get("/staff/workspace")
+    def workspace():
+        connection, cursor = db_cursor(dictionary=True)
+        try:
+            _, role = authorize(cursor, {"Coordinator", "Medical Staff"})
+            cursor.execute(
+                "SELECT m.*, u.First_Name, u.Last_Name, d.Blood_Type "
+                "FROM medical_form m JOIN donor_profile d ON d.DONOR_ID=m.Donor_ID "
+                "JOIN users u ON u.User_ID=d.DONOR_ID WHERE m.Review_Status='Pending' ORDER BY m.Form_ID"
+            )
+            forms = cursor.fetchall()
+            requests, responses = [], []
+            if role == "Coordinator":
+                cursor.execute("SELECT Request_ID, Blood_Type, Quantity, Location, Hospital_Name, Required_Date, Request_Status FROM blood_request ORDER BY Request_ID DESC")
+                requests = cursor.fetchall()
+                cursor.execute(
+                    "SELECT r.Response_ID, r.Request_ID, r.Donor_ID, r.Response_Status, "
+                    "u.First_Name, u.Last_Name, b.Hospital_Name, b.Blood_Type, k.Booking_ID "
+                    "FROM donor_response r JOIN users u ON u.User_ID=r.Donor_ID "
+                    "JOIN blood_request b ON b.Request_ID=r.Request_ID "
+                    "LEFT JOIN booking k ON k.Response_ID=r.Response_ID ORDER BY r.Response_ID DESC"
+                )
+                responses = cursor.fetchall()
+            cursor.execute(
+                "SELECT b.Booking_ID, b.Response_ID, b.Appointment_Date, b.Booking_Status, b.Donation_Status, "
+                "u.First_Name, u.Last_Name, q.Hospital_Name, q.Blood_Type "
+                "FROM booking b JOIN donor_response r ON r.Response_ID=b.Response_ID "
+                "JOIN users u ON u.User_ID=r.Donor_ID JOIN blood_request q ON q.Request_ID=r.Request_ID "
+                "ORDER BY b.Appointment_Date DESC"
+            )
+            bookings = cursor.fetchall()
+            return jsonify({"role": role, "forms": forms, "requests": requests,
+                            "responses": responses, "bookings": bookings})
+        finally:
+            cursor.close()
+            connection.close()
+
     return staff
