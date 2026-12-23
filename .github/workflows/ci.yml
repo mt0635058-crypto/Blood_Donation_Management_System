@@ -130,6 +130,15 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
+          set -euo pipefail
+          # Remove whitespace accidentally included when copying the private token.
+          VERCEL_TOKEN="$(printf '%s' "$VERCEL_TOKEN" | tr -d '[:space:]')"
+          if [[ ! "$VERCEL_TOKEN" =~ ^[A-Za-z0-9_-]{16,}$ ]]; then
+            echo "The Vercel token format is invalid. Update the environment secret."
+            exit 1
+          fi
+          echo "::add-mask::$VERCEL_TOKEN"
+          export VERCEL_TOKEN
           vercel deploy --prod --yes --env "RENDER_GIT_COMMIT=$GITHUB_SHA" > /dev/null
       - name: Verify the public revision and database
         env:
