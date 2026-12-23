@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lifeline | Blood Donation</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="accessibility.css">
 </head>
 <body>
   <header class="site-header">
@@ -162,7 +163,7 @@
               <label for="signup-password">Password</label>
               <input id="signup-password" type="password" placeholder="Create a password" minlength="8" required>
               <small class="field-hint">Use at least 8 characters, including a number.</small>
-              <label class="check-label terms-check"><input type="checkbox" required> I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</label>
+              <label class="check-label terms-check"><input id="signup-terms" type="checkbox" required> I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</label>
               <p class="form-error" id="signup-error" role="alert" hidden></p>
               <button class="button button-primary submit-button" type="submit">Create account</button>
             </form>
@@ -318,5 +319,6 @@
   </main>
   <div class="toast" id="toast" role="status"></div>
   <script src="script.js"></script>
+  <script src="accessibility.js"></script>
 </body>
 </html>

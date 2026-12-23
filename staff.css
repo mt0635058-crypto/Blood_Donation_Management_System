@@ -36,6 +36,7 @@ button, a, input, select, textarea { outline-offset: 3px; }
 .staff-main select, .staff-main input:not([type="checkbox"]), .staff-main textarea { border: 1px solid #a9afb9; border-radius: 5px; padding: 8px 10px; background: white; color: var(--ink); max-width: 100%; }
 .staff-field { display: grid; gap: 6px; margin: 12px 0; }
 .staff-field label { font-weight: bold; }
+.staff-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 12px; }
 .staff-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .staff-row > :first-child { margin-right: auto; }
 .staff-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; background: #fbeaea; color: var(--red); font-size: .85rem; font-weight: bold; }
@@ -47,6 +48,8 @@ button, a, input, select, textarea { outline-offset: 3px; }
 #staff-feedback.is-error { background: #fff0f0; color: #9b0000; }
 .staff-check { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0; }
 .staff-check input { margin-top: 5px; }
+.staff-toolbar { flex-wrap: wrap; }
+.staff-toolbar .staff-check { margin: 0; align-items: center; }
 @media (max-width: 760px) {
   .staff-header { padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
   .staff-layout { grid-template-columns: 1fr; }
