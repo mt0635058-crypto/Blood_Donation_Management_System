@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "vercel_entry.py": {
+      "includeFiles": "*.{html,css,js}",
+      "excludeFiles": "{tests/**,docs/**,database/**,team-contributions/**,nour backend/**,scripts/**}"
+    }
+  }
+}
