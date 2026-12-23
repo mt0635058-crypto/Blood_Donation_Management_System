@@ -1,0 +1,60 @@
+:root {
+  --red: #970000;
+  --ink: #202126;
+  --muted: #555b65;
+  --line: #dfe2e7;
+  --bg: #f7f8fa;
+}
+* { box-sizing: border-box; }
+body.staff-app { margin: 0; font: 16px/1.5 Arial, Helvetica, sans-serif; color: var(--ink); background: var(--bg); }
+button, input, select, textarea { font: inherit; }
+a { color: var(--red); }
+button, a, input, select, textarea { outline-offset: 3px; }
+:focus-visible { outline: 3px solid #185abc; }
+.staff-header { min-height: 68px; display: flex; align-items: center; gap: 24px; padding: 12px 28px; background: white; border-bottom: 1px solid var(--line); }
+.staff-brand { font-size: 24px; font-weight: bold; text-decoration: none; }
+.staff-home { margin-left: auto; }
+.staff-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: calc(100vh - 68px); }
+.staff-sidebar { background: white; padding: 24px 14px; border-right: 1px solid var(--line); }
+#staff-nav { display: grid; gap: 6px; }
+#staff-nav button { border: 0; background: transparent; color: var(--ink); text-align: left; padding: 12px; border-radius: 6px; cursor: pointer; }
+#staff-nav button[aria-current="page"] { color: var(--red); background: #fbeaea; font-weight: bold; }
+.staff-demo-note, .staff-muted { color: var(--muted); font-size: .9rem; }
+.staff-demo-note { padding: 12px; }
+.staff-main { width: min(100%, 1080px); padding: 28px clamp(16px, 4vw, 48px) 60px; }
+.staff-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; font-size: .85rem; margin-bottom: 20px; }
+.staff-main h1 { margin: 0 0 8px; font-size: clamp(1.65rem, 4vw, 2.2rem); }
+.staff-main h2 { font-size: 1.25rem; margin: 0 0 12px; }
+.staff-main p { margin: 0 0 12px; }
+.staff-card { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin: 16px 0; min-width: 0; }
+.staff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 14px; margin: 18px 0; }
+.staff-grid .staff-card { margin: 0; }
+.staff-count { display: block; font-size: 1.8rem; font-weight: bold; color: var(--red); }
+.staff-button { border: 1px solid var(--red); color: var(--red); background: white; border-radius: 6px; padding: 9px 14px; cursor: pointer; }
+.staff-button.primary { color: white; background: var(--red); }
+.staff-button:disabled { opacity: .55; cursor: not-allowed; }
+.staff-main select, .staff-main input:not([type="checkbox"]), .staff-main textarea { border: 1px solid #a9afb9; border-radius: 5px; padding: 8px 10px; background: white; color: var(--ink); max-width: 100%; }
+.staff-field { display: grid; gap: 6px; margin: 12px 0; }
+.staff-field label { font-weight: bold; }
+.staff-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.staff-row > :first-child { margin-right: auto; }
+.staff-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; background: #fbeaea; color: var(--red); font-size: .85rem; font-weight: bold; }
+.staff-details { display: grid; grid-template-columns: minmax(100px, 1fr) 2fr; gap: 8px; }
+.staff-details dt { color: var(--muted); }
+.staff-details dd { margin: 0; overflow-wrap: anywhere; }
+.staff-error { color: #9b0000; background: #fff0f0; padding: 12px; border-radius: 6px; }
+#staff-feedback:not(:empty) { padding: 10px 14px; margin-bottom: 14px; background: #edf7ef; border-radius: 6px; }
+#staff-feedback.is-error { background: #fff0f0; color: #9b0000; }
+.staff-check { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0; }
+.staff-check input { margin-top: 5px; }
+@media (max-width: 760px) {
+  .staff-header { padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
+  .staff-layout { grid-template-columns: 1fr; }
+  .staff-sidebar { padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+  #staff-nav { display: flex; overflow-x: auto; }
+  #staff-nav button { white-space: nowrap; }
+  .staff-demo-note { margin: 0; padding: 4px 8px; }
+  .staff-main { padding: 18px 14px 40px; }
+  .staff-toolbar { justify-content: flex-start; flex-wrap: wrap; }
+  .staff-card { padding: 15px; }
+}
