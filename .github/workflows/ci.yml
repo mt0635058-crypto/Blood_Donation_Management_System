@@ -92,3 +92,46 @@ jobs:
           LIFELINE_DEMO_URL: ${{ vars.LIFELINE_DEMO_URL }}
           DEPLOY_REVISION: ${{ github.sha }}
         run: python scripts/trigger_render_deploy.py
+
+  deploy-vercel:
+    needs: test
+    if: >-
+      github.ref == 'refs/heads/codex/deploy-vercel-tidb' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy_demo == true)) &&
+      vars.VERCEL_CD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: lifeline-vercel-production
+    concurrency:
+      group: lifeline-vercel-production
+      cancel-in-progress: false
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Validate deployment configuration
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          LIFELINE_PUBLIC_URL: ${{ vars.LIFELINE_PUBLIC_URL }}
+        run: |
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID LIFELINE_PUBLIC_URL; do
+            if [ -z "${!name}" ]; then echo "Missing deployment setting: $name"; exit 1; fi
+          done
+          python scripts/verify_vercel_deployment.py --validate-url "$LIFELINE_PUBLIC_URL"
+      - name: Reject an outdated branch revision
+        run: |
+          current=$(git ls-remote origin refs/heads/codex/deploy-vercel-tidb | cut -f1)
+          if [ "$current" != "$GITHUB_SHA" ]; then echo "Branch has moved; refusing an outdated deployment."; exit 1; fi
+      - name: Install pinned Vercel CLI
+        run: npm install --global vercel@69.8.0
+      - name: Deploy the tested revision
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          vercel deploy --prod --yes --env "RENDER_GIT_COMMIT=$GITHUB_SHA" > /dev/null
+      - name: Verify the public revision and database
+        env:
+          LIFELINE_PUBLIC_URL: ${{ vars.LIFELINE_PUBLIC_URL }}
+        run: python scripts/verify_vercel_deployment.py

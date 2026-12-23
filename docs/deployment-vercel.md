@@ -15,3 +15,25 @@ This branch adds a Vercel adapter and deployment configuration. The existing Fla
 Vercel runs Flask as a serverless function. The application's in-memory login and recovery rate limits are per instance and cannot be relied on across instances. Before inviting public users, configure and verify a shared rate limit or equivalent protection. Do not accept real medical data for this student deployment. Password recovery and support need separate mail configuration. Existing GitHub CI tests use MySQL and do not prove Vercel or TiDB compatibility.
 
 Do not enable paid services or publish without approval. Keep deployment credentials and database passwords out of Git and logs.
+
+## GitHub Actions continuous deployment
+
+The Lifeline Automated Testing workflow can deploy the tested revision to Vercel.
+It is disabled by default and only targets pushes to `codex/deploy-vercel-tidb`.
+Pull requests never receive deployment credentials. The existing Render job is independent.
+
+1. In GitHub, open Settings → Environments and create `lifeline-vercel-production`.
+2. Add environment secret `VERCEL_TOKEN` using a Vercel token scoped to the owning team.
+   Enter it directly in GitHub; never commit it or paste it into chat.
+3. Add environment variables `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, and
+   `LIFELINE_PUBLIC_URL`. The IDs are on the Vercel project/team settings pages.
+   Use the project's public HTTPS vercel.app origin for the URL.
+4. Add repository variable `VERCEL_CD_ENABLED` with value `true` after reviewing
+   the destination. Push to the deployment branch, or run Lifeline Automated Testing
+   on that branch with deploy_demo enabled. Successful tests are required before deployment.
+5. Inspect the deploy-vercel job. It checks the public health revision and database
+   readiness. Disable the repository variable to stop automatic deployments.
+
+No credentials belong in Git. The workflow publishes to production and requires a
+Vercel token with deployment access. Keep the TiDB demo database separate and use
+fictional data. For a different release branch, review and update the branch condition.
