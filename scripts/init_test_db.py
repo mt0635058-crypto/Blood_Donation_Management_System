@@ -10,7 +10,7 @@ import mysql.connector
 def main():
     if (
         os.getenv("CI_TEST_DATABASE") != "1"
-        or os.getenv("DB_NAME") != "lifeline_ci_test"
+        or not re.fullmatch(r"lifeline_ci_test|lifeline_review_[a-f0-9]{16}", os.getenv("DB_NAME", ""))
         or os.getenv("DB_HOST") not in {"127.0.0.1", "localhost"}
     ):
         raise SystemExit("Refusing to initialize a database without the isolated CI configuration.")

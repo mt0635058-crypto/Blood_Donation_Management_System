@@ -1,9 +1,12 @@
 """End-to-end API tests against the disposable CI database only."""
 
 import os
+import re
 import sys
 import unittest
 import uuid
+import threading
+from unittest.mock import patch
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -17,7 +20,7 @@ import app as application
 class MySQLWorkflowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if os.getenv("DB_NAME") != "lifeline_ci_test" or os.getenv("DB_HOST") not in {"127.0.0.1", "localhost"}:
+        if not re.fullmatch(r"lifeline_ci_test|lifeline_review_[a-f0-9]{16}", os.getenv("DB_NAME", "")) or os.getenv("DB_HOST") not in {"127.0.0.1", "localhost"}:
             raise RuntimeError("Refusing to run against a non-CI database.")
 
     def setUp(self):
@@ -28,7 +31,7 @@ class MySQLWorkflowTests(unittest.TestCase):
         data = {
             "firstName": "Test", "lastName": "User", "email": email,
             "password": "Test-only-password-42", "phone": "01000000000",
-            "dateOfBirth": "1995-01-01", "role": role,
+            "dateOfBirth": "1995-01-01", "role": role, "termsAccepted": True,
         }
         response = self.client.post("/api/auth/register", json=data)
         self.assertEqual(response.status_code, 201, response.get_json())
@@ -207,6 +210,36 @@ class MySQLWorkflowTests(unittest.TestCase):
             "bloodType": "O+", "consent": True, "answers": {str(i): "no" for i in range(1, 10)},
         }).status_code, 409)
 
+
+
+    def test_password_recovery_revokes_sessions_and_token(self):
+        data, _ = self.register("Requester")
+        second = application.app.test_client()
+        self.assertEqual(second.post("/api/auth/login", json={
+            "email": data["email"], "password": data["password"],
+        }).status_code, 200)
+        delivered = threading.Event()
+        messages = []
+        def capture(_settings, recipient, _subject, body):
+            messages.append((recipient, body))
+            delivered.set()
+        with patch("account_recovery.mail_settings", return_value=("http://localhost:5000",)), \
+             patch("account_recovery.send_mail", side_effect=capture):
+            response = self.client.post("/api/auth/forgot-password", json={"email": data["email"]})
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(delivered.wait(5))
+        self.assertEqual(messages[0][0], data["email"])
+        token = messages[0][1].split("#reset=", 1)[1].split()[0]
+        payload = {"token": token, "password": "New-test-password-42"}
+        self.assertEqual(self.client.post("/api/auth/reset-password", json=payload).status_code, 200)
+        self.assertEqual(second.get("/api/auth/me").status_code, 401)
+        self.assertEqual(self.client.post("/api/auth/reset-password", json=payload).status_code, 400)
+        self.assertEqual(second.post("/api/auth/login", json={
+            "email": data["email"], "password": data["password"],
+        }).status_code, 401)
+        self.assertEqual(second.post("/api/auth/login", json={
+            "email": data["email"], "password": payload["password"],
+        }).status_code, 200)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,9 @@ import app as application
 class StaffWorkspaceTests(unittest.TestCase):
     def setUp(self):
         self.client = application.app.test_client()
+        current = patch.object(application, "_session_is_current", return_value=True)
+        current.start()
+        self.addCleanup(current.stop)
         self.connection = MagicMock()
         self.cursor = self.connection.cursor.return_value
         self.patch = patch.object(application, "get_db_connection", return_value=self.connection)

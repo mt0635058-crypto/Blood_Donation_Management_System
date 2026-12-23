@@ -21,11 +21,13 @@ load_dotenv(BACKEND_DIR / ".env")
 from database import get_db_connection  # noqa: E402
 from requesters import requesters  # noqa: E402
 from staff_workflows import create_staff_workflows  # noqa: E402
+from account_recovery import create_recovery, password_stamp, limited, clear_limit  # noqa: E402
 from staff_accounts import provision_accounts, migrate_staff_roles  # noqa: E402
 from workflow_rules import OPEN_REQUESTS, lock_request, lock_donor, require_approved  # noqa: E402
 
 app = Flask(__name__, static_folder=None)
 app.secret_key = os.getenv("FLASK_SECRET_KEY") or secrets.token_hex(32)
+DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_urlsafe(32))
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -52,6 +54,15 @@ class ApiError(Exception):
     def __init__(self, message, status=400):
         self.message = message
         self.status = status
+
+
+@app.after_request
+def protect_response_cache(response):
+    if request.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @app.errorhandler(ApiError)
@@ -82,6 +93,21 @@ def db_cursor(dictionary=False):
 
 
 app.register_blueprint(create_staff_workflows(db_cursor, ApiError))
+app.register_blueprint(create_recovery(db_cursor, ApiError, app.secret_key))
+
+
+def _session_is_current(user_id, stamp):
+    if not isinstance(stamp, str):
+        return False
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute("SELECT Password_Hash FROM users WHERE User_ID=%s", (user_id,))
+        row = cursor.fetchone()
+        return bool(row and secrets.compare_digest(password_stamp(row[0]), stamp))
+    finally:
+        cursor.close()
+        connection.close()
+
 
 def json_object():
     data = request.get_json(silent=True)
@@ -97,6 +123,13 @@ def protect_session_routes():
         origin = request.headers.get("Origin")
         if origin and origin.rstrip("/") not in {request.host_url.rstrip("/"), *origins}:
             raise ApiError("Origin is not allowed.", 403)
+    public_auth = {"/api/auth/login", "/api/auth/register", "/api/auth/logout",
+                   "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/support"}
+    if request.path.startswith("/api/") and request.path not in public_auth and session.get("user_id"):
+        if not _session_is_current(session["user_id"], session.get("auth_stamp")):
+            session.clear()
+            if request.path != "/api/stats":
+                raise ApiError("Please sign in again.", 401)
     expected = None
     if request.path.startswith("/api/donor/"):
         expected = "Donor"
@@ -197,7 +230,7 @@ def home():
 
 @app.get("/<path:asset>")
 def frontend_asset(asset):
-    if asset in {"script.js", "style.css", "blood-request.html", "forms.css", "forms.js", "staff.html", "staff.css", "staff.js", "staff-workflows.js", "accessibility.css", "accessibility.js"}:
+    if asset in {"script.js", "style.css", "blood-request.html", "forms.css", "forms.js", "staff.html", "staff.css", "staff.js", "staff-workflows.js", "accessibility.css", "accessibility.js", "policies.html", "support.html", "recovery.js"}:
         return send_from_directory(PROJECT_DIR, asset)
     raise ApiError("Not found.", 404)
 
@@ -222,42 +255,50 @@ def db_check():
 @app.post("/api/auth/register")
 def register():
     data = json_object()
-    first = str(data.get("firstName", "")).strip()
-    last = str(data.get("lastName", "")).strip()
-    email = str(data.get("email", "")).strip().lower()
+    fields = ("firstName", "lastName", "email", "phone", "dateOfBirth", "role")
+    if any(not isinstance(data.get(field), str) for field in fields):
+        raise ApiError("Complete all registration fields.")
+    first = data["firstName"].strip()
+    last = data["lastName"].strip()
+    email = data["email"].strip().lower()
     password = data.get("password", "")
-    phone = str(data.get("phone", "")).strip()
-    dob = str(data.get("dateOfBirth", "")).strip()
-    role = ROLES.get(str(data.get("role", "")))
+    phone = data["phone"].strip()
+    dob = data["dateOfBirth"].strip()
+    role = ROLES.get(data["role"])
+    if data.get("termsAccepted") is not True:
+        raise ApiError("Review and accept the project terms and privacy policy.")
     if not first or len(first) > 50 or not last or len(last) > 50:
         raise ApiError("Enter a first and last name (up to 50 characters each).")
     if len(email) > 100 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
         raise ApiError("Enter a valid email address.")
-    if not isinstance(password, str) or len(password) < 8:
-        raise ApiError("Password must contain at least 8 characters.")
-    if not phone or len(phone) > 20:
+    if not isinstance(password, str) or not 8 <= len(password) <= 128:
+        raise ApiError("Password must contain 8 to 128 characters.")
+    if (not re.fullmatch(r"[+0-9 ()-]{7,20}", phone)
+            or not 7 <= len(re.sub(r"[^0-9]", "", phone)) <= 15):
         raise ApiError("Enter a phone number up to 20 characters.")
     try:
         birth_date = date.fromisoformat(dob)
-        if birth_date >= date.today():
+        if birth_date.year < 1000 or birth_date >= date.today():
             raise ValueError
     except ValueError:
         raise ApiError("Enter a valid date of birth in the past.")
     if not role:
         raise ApiError("Choose Blood donor or Blood requester.")
 
+    password_hash = generate_password_hash(password)
     connection, cursor = db_cursor()
     try:
         cursor.execute(
             "INSERT INTO users (First_Name, Last_Name, Email, Password_Hash, user_role, Phone, Date_of_Birth) "
             "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            (first, last, email, generate_password_hash(password), role, phone, birth_date),
+            (first, last, email, password_hash, role, phone, birth_date),
         )
         connection.commit()
         user_id = cursor.lastrowid
         session.clear()
         session["user_id"] = user_id
         session["user_role"] = role
+        session["auth_stamp"] = password_stamp(password_hash)
         return jsonify({"user": {"id": user_id, "firstName": first, "lastName": last, "email": email, "role": role}}), 201
     except Error as error:
         connection.rollback()
@@ -272,10 +313,14 @@ def register():
 @app.post("/api/auth/login")
 def login():
     data = json_object()
-    email = str(data.get("email", "")).strip().lower()
+    email = data.get("email", "")
     password = data.get("password", "")
-    if not email or not isinstance(password, str):
+    if not isinstance(email, str) or not email.strip() or len(email) > 100 or not isinstance(password, str) or len(password) > 128:
         raise ApiError("Email and password are required.")
+    email = email.strip().lower()
+    login_key = ("login", request.remote_addr, email)
+    if limited(login_key, maximum=10):
+        raise ApiError("Too many sign-in attempts. Try again later.", 429)
     connection, cursor = db_cursor()
     try:
         cursor.execute(
@@ -283,12 +328,15 @@ def login():
             (email,),
         )
         row = cursor.fetchone()
-        if not row or not check_password_hash(row[5], password):
+        matches = check_password_hash(row[5] if row else DUMMY_PASSWORD_HASH, password)
+        if not row or not matches:
             raise ApiError("Incorrect email or password. Please try again.", 401)
+        clear_limit(login_key)
         session.clear()
         session.permanent = data.get("remember") is True
         session["user_id"] = row[0]
         session["user_role"] = row[4]
+        session["auth_stamp"] = password_stamp(row[5])
         return jsonify({"user": user_summary(row)})
     finally:
         cursor.close()

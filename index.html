@@ -105,12 +105,12 @@
               <input id="signin-email" type="email" placeholder="alex.morgan@email.com" required>
               <label for="signin-password">Password</label>
               <input id="signin-password" type="password" placeholder="Enter your password" required>
-              <div class="form-between"><label class="check-label"><input type="checkbox" id="remember-me"> Remember me</label><a href="#" id="forgot-link">Forgot password?</a></div>
+              <div class="form-between"><label class="check-label"><input type="checkbox" id="remember-me"> Remember me</label><a href="support.html?mode=forgot">Forgot password?</a></div>
               <p class="form-error" id="signin-error" role="alert" hidden></p>
               <button class="button button-primary submit-button" type="submit">Sign in securely</button>
             </form>
             <p class="switch-auth">New to Lifeline? <button class="text-button" data-view="signup">Create an account</button></p>
-            <p class="auth-bottom-note">Can’t access your account? <a href="mailto:support@lifeline.example">Contact support</a></p>
+            <p class="auth-bottom-note">Can’t access your account? <a href="support.html?mode=support">Contact support</a></p>
           </div>
         </div>
       </div>
@@ -162,9 +162,9 @@
               <label for="signup-email">Email address</label>
               <input id="signup-email" name="email" type="email" placeholder="alex.morgan@email.com" autocomplete="email" required>
               <label for="signup-password">Password</label>
-              <input id="signup-password" type="password" placeholder="Create a password" minlength="8" required>
-              <small class="field-hint">Use at least 8 characters, including a number.</small>
-              <label class="check-label terms-check"><input type="checkbox" required> I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</label>
+              <input id="signup-password" type="password" autocomplete="new-password" placeholder="Create a password" minlength="8" maxlength="128" required>
+              <small class="field-hint">Use 8 to 128 characters.</small>
+              <label class="check-label terms-check"><input type="checkbox" id="signup-terms" required> I agree to the <a href="policies.html#terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="policies.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</label>
               <p class="form-error" id="signup-error" role="alert" hidden></p>
               <button class="button button-primary submit-button" type="submit">Create account</button>
             </form>
@@ -355,7 +355,7 @@
             <button type="button" class="side-link" data-panel="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg><span>My profile</span></button>
           </nav>
           <div class="dash-side-foot">
-            <div class="help-card"><strong>Need a hand?</strong><p>Our care team is here to support you.</p><a href="mailto:support@lifeline.example">Contact support →</a></div>
+            <div class="help-card"><strong>Need a hand?</strong><p>Our care team is here to support you.</p><a href="support.html?mode=support">Contact support →</a></div>
             <button type="button" class="side-signout" id="dash-signout">Sign out</button>
           </div>
         </aside>

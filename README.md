@@ -26,7 +26,7 @@ The proposed system aims to address these challenges by providing an organized p
 - Allow donors to manage their availability.
 - Organize donor responses and donation appointments.
 - Maintain donor medical information for review.
-- Help coordinators manage bookings and medical form approvals.
+- Help coordinators manage bookings and medical staff review donor forms.
 - Allow medical staff to monitor and update donation status.
 
 ---
@@ -52,14 +52,13 @@ The system consists of four main actors:
 ### 4.3 Blood Donation Coordinator
 - Log in to the system.
 - Confirm donation bookings.
-- Review donor medical forms.
-- Approve or reject medical forms.
-- Manage bookings by accepting or rejecting them.
+- Review blood requests and arrange or confirm bookings for accepted donor responses.
+- Verify fulfillment before completing a request.
 
 ### 4.4 Medical Staff / Nurse
 - Log in to the system.
-- Review donor medical forms during the donation visit.
-- Update donation status.
+- Review and approve or reject donor medical forms.
+- Assess eligibility at the appointment and update donation status.
 
 ---
 
@@ -82,12 +81,11 @@ The system consists of four main actors:
 
 ### Coordinator Features
 - Confirm Booking
-- Review Donor Medical Forms
-- Manage Booking
-- Approve or Reject Medical Forms
+- Review Blood Requests
+- Manage Bookings
 
 ### Medical Staff Features
-- Review Medical Forms During Visits
+- Review and Approve or Reject Medical Forms
 - Update Donation Status
 
 ---
@@ -96,16 +94,14 @@ The system consists of four main actors:
 
 The general workflow of the system is as follows:
 
-1. Users register and log in to the system.
-2. A blood requester creates a blood donation request.
-3. The system helps identify suitable donors.
-4. Donors review and respond to available requests.
-5. Accepted responses can lead to a donation booking.
-6. The coordinator manages and confirms the booking.
-7. The donor submits a medical form for review.
-8. The coordinator reviews and approves or rejects the medical form.
-9. Medical staff review the donor's medical information during the visit.
-10. Medical staff update the donation status.
+1. A donor registers, completes their profile and submits a medical form.
+2. Medical staff explicitly approve or reject the latest form.
+3. A requester creates a pending blood request.
+4. A coordinator reviews the request. Approved requests are shown to matching, available donors.
+5. A donor accepts or declines. The coordinator can create and confirm a booking for an accepted response.
+6. At the appointment, medical staff confirm eligibility and record the donation outcome.
+7. The coordinator verifies fulfillment before completing the request.
+
 
 ---
 
@@ -222,9 +218,31 @@ The local backend, database configuration, and frontend launch steps are listed 
 ### Local integrated app
 
 1. Create `blood_donation_db` by running the corrected `database/schema.sql` in this repository. It keeps the existing tables and fixes malformed DDL plus the duplicate `City ENUM` line. The active schema uses `Age_Eligibility`, matching the configured database. If upgrading a database created from the team branch's `ge_Eligibility` spelling, back it up and run `database/migrations/001_rename_ge_eligibility.sql` first. The migration preserves the column values.
-2. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` in `backend/.env`. Set a private `FLASK_SECRET_KEY` before using the app beyond local development. `CORS_ORIGINS` may be set to a comma-separated list of trusted local frontend origins.
+2. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` in `backend/.env`. Set a private `FLASK_SECRET_KEY` before using the app beyond local development. Set `FLASK_COOKIE_SECURE=true` when serving over HTTPS. `CORS_ORIGINS` may be set to a comma-separated list of trusted local frontend origins.
 3. From the project root, run `backend/venv/Scripts/python.exe backend/app.py` on Windows, or activate your Python environment with packages from `backend/requirements.txt` and run `python backend/app.py`.
 4. Open `http://127.0.0.1:5000/`. Flask serves the existing frontend and API together; this is the recommended local setup.
+
+### Account recovery and support
+
+Password reset and support require a private SMTP service. Set these environment variables on the server, keeping credentials out of Git.
+
+- `FLASK_SECRET_KEY` with a stable, randomly generated value of at least 32 characters
+- `PUBLIC_BASE_URL` with the application's HTTPS origin, or a loopback HTTP origin for local testing
+- `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_FROM`
+- `SMTP_USER` and `SMTP_PASSWORD` if the SMTP server requires authentication
+- `SUPPORT_EMAIL` for the support recipient
+
+Mail uses STARTTLS. Without configuration, the forms report that the service is unavailable. Reset links expire after 20 minutes, are single-use, and invalidate existing sessions after a password change. The process-local rate limiter should be replaced with a shared limiter for multi-worker deployment.
+
+The policy pages are educational drafts. Obtain institutional review before public or clinical use. Registration checks acknowledgement but the current schema does not record a versioned consent history.
+
+### Staff setup
+
+For an existing legacy database, follow [staff setup](docs/staff-workflows.md). Provision staff through the trusted console. Public registration cannot create staff accounts.
+
+### Testing
+
+Run `python -m unittest discover -s tests -v` and `node --test tests/staff-ui.test.cjs`. The MySQL workflow tests require the explicitly isolated configuration described in the GitHub Actions workflow. Never point test initialization at the project database.
 
 ### Integrated API
 
@@ -234,7 +252,8 @@ The local backend, database configuration, and frontend launch steps are listed 
 - `GET /api/stats`
 - Donor city and availability are held in the signed session until blood type and all nine schema-backed medical answers are submitted. The donor profile and form are then stored together. Review defaults to `Pending` and is never approved automatically.
 - Donor search returns available donors whose latest medical review is approved. Matching uses exact blood type and governorate. Requesters can view and cancel their own pending requests.
-- Coordinator actions, hospital partner counts, broader compatibility matching, and appointment/booking flows are outside Phase 1.
+- Coordinators manage requests and bookings. Medical staff review forms and record donation outcomes.
+- Hospital partner counts and broader compatibility matching are not implemented. Fulfillment requires coordinator confirmation because the schema does not record collected units per booking.
 
 The dashboard reports completed bookings using `Donation_Status='Completed'`; its displayed last donation date uses `Appointment_Date` because the schema has no completion timestamp. Home statistics report total donor profiles, approved available donors, and completed bookings. Hospital partner counts are not available from the current schema.
 

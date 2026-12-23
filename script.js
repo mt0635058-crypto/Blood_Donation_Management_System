@@ -10,6 +10,7 @@ const views = {
 
 /* ---------- App state ---------- */
 const session = { name: "", email: "", role: "", intent: null, loggedIn: false };
+let authGeneration = 0;
 const API_BASE = location.protocol !== "file:" && location.port !== "5500" && location.port !== "5501" ? "/api" : "http://127.0.0.1:5000/api";
 async function api(path, options = {}) {
   let response;
@@ -51,10 +52,12 @@ const CITIES = [
 document.getElementById("city-list").innerHTML = CITIES.map((c) => `<option value="${c}">`).join("");
 
 function loadDonorData() {
+  const generation = authGeneration;
   api("/donor/overview").then(({ donor: data }) => {
+    if (generation !== authGeneration) return;
     Object.assign(donor, newDonor(), data);
     renderOverview();
-  }).catch((error) => showToast(error.message));
+  }).catch((error) => { if (generation === authGeneration) showToast(error.message); });
 }
 
 /* ---------- Navigation ---------- */
@@ -146,6 +149,7 @@ function updateNav() {
 }
 
 function afterAuth(isSignup) {
+  authGeneration++;
   session.loggedIn = true;
   updateNav();
   if (["Coordinator", "Medical Staff"].includes(session.role)) { window.location.href = "staff.html"; return; }
@@ -175,8 +179,23 @@ function startDonorFlow() {
 async function signOut() {
   try { await api("/auth/logout", { method: "POST", body: "{}" }); }
   catch (error) { showToast(error.message); return; }
+  authGeneration++;
   Object.assign(session, { name: "", email: "", role: "", intent: null, loggedIn: false });
   Object.assign(donor, newDonor());
+  trackedRequests = [];
+  requestStatus = "All";
+  for (const id of ["requester-name", "requester-contact", "requester-request-list", "donor-results",
+      "donor-search-message", "request-list", "blood-request-list", "donor-response-history",
+      "donor-booking-history", "donor-profile-account", "donor-profile-screening", "donor-profile-feedback"]) {
+    document.getElementById(id).replaceChildren();
+  }
+  document.getElementById("donor-profile-form").reset();
+  renderOverview();
+  renderMedicalPanel();
+  renderRequesterRequests([]);
+  document.getElementById("requester-requests-message").textContent = "";
+  document.getElementById("request-search").value = "";
+  document.getElementById("donor-search-form").reset();
   updateNav();
   showView("home");
 }
@@ -188,6 +207,7 @@ document.getElementById("signin-form").addEventListener("submit", async (event) 
   const password = document.getElementById("signin-password").value;
   try {
     const { user } = await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password, remember: document.getElementById("remember-me").checked }) });
+    authGeneration++;
     session.email = user.email; session.name = user.firstName; session.role = user.role;
     document.getElementById("signin-form").reset();
     if (session.role === "Donor") {
@@ -209,7 +229,8 @@ document.getElementById("signup-form").addEventListener("submit", async (event) 
   try {
     const { user } = await api("/auth/register", { method: "POST", body: JSON.stringify({
       firstName, lastName, email, password: document.getElementById("signup-password").value,
-      phone: document.getElementById("signup-phone").value.trim(), dateOfBirth: document.getElementById("signup-dob").value, role
+      phone: document.getElementById("signup-phone").value.trim(), dateOfBirth: document.getElementById("signup-dob").value, role,
+      termsAccepted: document.getElementById("signup-terms").checked
     }) });
     session.name = user.firstName; session.email = user.email; session.role = user.role;
     Object.assign(donor, newDonor()); document.getElementById("med-confirm").checked = false;
@@ -218,10 +239,6 @@ document.getElementById("signup-form").addEventListener("submit", async (event) 
   finally { restoreButton(); }
 });
 
-document.getElementById("forgot-link").addEventListener("click", (event) => {
-  event.preventDefault();
-  showToast("Password reset is not available yet. Please contact support.");
-});
 document.getElementById("nav-signout").addEventListener("click", signOut);
 document.getElementById("dash-signout").addEventListener("click", signOut);
 
@@ -237,15 +254,17 @@ const searchCity = document.getElementById("donor-search-city");
 searchCity.innerHTML += CITIES.map((city) => `<option value="${city}">${city}</option>`).join("");
 
 async function loadRequesterDashboard() {
+  const generation = authGeneration;
   const message = document.getElementById("requester-requests-message");
   message.textContent = "Loading your profile and requests…";
   try {
     const [{ profile }, { requests }] = await Promise.all([api("/requester/profile"), api("/requester/requests")]);
+    if (generation !== authGeneration) return;
     document.getElementById("requester-name").textContent = `${profile.firstName} ${profile.lastName}`;
     document.getElementById("requester-contact").textContent = `${profile.email} · ${profile.phone || "Phone not provided"}`;
     renderRequesterRequests(requests);
     message.textContent = requests.length ? "Your requests are shown below." : "You have not submitted any blood requests yet.";
-  } catch (error) { message.textContent = error.message; }
+  } catch (error) { if (generation === authGeneration) message.textContent = error.message; }
 }
 
 let trackedRequests = [];
@@ -318,6 +337,7 @@ document.getElementById("donor-search-form").addEventListener("submit", async (e
   event.preventDefault();
   const message = document.getElementById("donor-search-message");
   const results = document.getElementById("donor-results");
+  const generation = authGeneration;
   message.textContent = "Searching approved, available donors…"; results.replaceChildren();
   const params = new URLSearchParams();
   const bloodType = document.getElementById("donor-search-type").value;
@@ -326,6 +346,7 @@ document.getElementById("donor-search-form").addEventListener("submit", async (e
   if (location) params.set("location", location);
   try {
     const { donors } = await api(`/donors/search?${params.toString()}`);
+    if (generation !== authGeneration) return;
     message.textContent = donors.length ? `${donors.length} matching donor${donors.length === 1 ? "" : "s"} found.` : "No approved, available donors match those filters.";
     for (const donor of donors) {
       const card = document.createElement("article"); card.className = "donor-result";
@@ -349,9 +370,11 @@ document.getElementById("profile-form").addEventListener("submit", async (event)
   const typed = document.getElementById("profile-city").value.trim().toLowerCase();
   const city = CITIES.find((c) => c.toLowerCase() === typed);
   if (!city) { showToast("Please choose your city from the list."); return; }
+  const generation = authGeneration;
   const restoreButton = setSubmitLoading(event.currentTarget, "Saving profile…");
   try {
     const { profile } = await api("/donor/profile", { method: "PUT", body: JSON.stringify({ city, availability: selected.dataset.availability }) });
+    if (generation !== authGeneration) return;
     Object.assign(donor, profile); openDashboard("medical");
   } catch (error) { showToast(error.message); }
   finally { restoreButton(); }
@@ -368,11 +391,13 @@ const panels = {
 };
 
 async function renderDonorActivity() {
+  const generation = authGeneration;
   const responses = document.getElementById("donor-response-history");
   const bookings = document.getElementById("donor-booking-history");
   responses.textContent = bookings.textContent = "Loading activity…";
   try {
     const data = await api("/donor/activity");
+    if (generation !== authGeneration) return;
     document.getElementById("donor-response-count").textContent = data.responses.length;
     document.getElementById("donor-accepted-count").textContent = data.responses.filter(r => r.status === "Accepted").length;
     document.getElementById("donor-booking-count").textContent = data.bookings.length;
@@ -398,7 +423,7 @@ async function renderDonorActivity() {
     render(responses, data.responses, "responses");
     render(bookings, data.bookings, "bookings");
   } catch (error) {
-    responses.textContent = bookings.textContent = error.message;
+    if (generation === authGeneration) responses.textContent = bookings.textContent = error.message;
   }
 }
 
@@ -607,10 +632,12 @@ document.getElementById("new-medical-form").addEventListener("click", () => {
 });
 
 async function loadDonorProfile() {
+  const generation = authGeneration;
   const feedback = document.getElementById("donor-profile-feedback");
   feedback.textContent = "Loading profile…";
   try {
     const { profile } = await api("/donor/profile");
+    if (generation !== authGeneration) return;
     if (!profile) throw new Error("Complete your donor profile first.");
     Object.assign(donor, profile);
     document.getElementById("donor-profile-account").textContent = session.name + " · " + session.email + " · " + (profile.bloodType || "");
@@ -626,8 +653,10 @@ document.getElementById("donor-profile-form").addEventListener("submit", async e
   const city = CITIES.find(value => value.toLowerCase() === typed);
   if (!city) { feedback.textContent = "Choose a supported city."; return; }
   const restore = setSubmitLoading(event.currentTarget, "Saving…");
+  const generation = authGeneration;
   try {
     const result = await api("/donor/profile", { method: "PUT", body: JSON.stringify({city, availability: donor.availability}) });
+    if (generation !== authGeneration) return;
     Object.assign(donor, result.profile);
     feedback.textContent = "Profile saved.";
   } catch (error) { feedback.textContent = error.message; }
@@ -648,9 +677,11 @@ document.getElementById("medical-form").addEventListener("submit", async (event)
   if (!donor.bloodType) { showToast("Please select your blood type."); return; }
   if (!document.getElementById("med-confirm").checked) { showToast("Please confirm your answers to continue."); return; }
 
+  const generation = authGeneration;
   const restoreButton = setSubmitLoading(event.currentTarget, "Submitting for review…");
   try {
     await api("/donor/medical-form", { method: "POST", body: JSON.stringify({ answers: donor.answers, bloodType: donor.bloodType, consent: true }) });
+    if (generation !== authGeneration) return;
     donor.formSubmitted = true; donor.screeningStatus = "pending"; renderMedicalPanel();
   } catch (error) { showToast(error.message); }
   finally { restoreButton(); }
@@ -662,12 +693,17 @@ document.getElementById("go-overview").addEventListener("click", () => {
 });
 
 async function restoreSession() {
+  const generation = authGeneration;
   try {
     const { user } = await api("/auth/me");
+    if (generation !== authGeneration) return;
+    authGeneration++;
     session.name = user.firstName; session.email = user.email; session.role = user.role; session.loggedIn = true;
     updateNav();
     if (user.role === "Donor") {
+      const currentGeneration = authGeneration;
       const result = await api("/donor/profile");
+      if (currentGeneration !== authGeneration) return;
       Object.assign(donor, newDonor(), result.profile || result.draft || {}, { formSubmitted: Boolean(result.profile) });
       startDonorFlow();
     } else if (user.role === "Requester") {

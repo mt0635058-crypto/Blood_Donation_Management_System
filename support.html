@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Lifeline | Account help</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="forms.css">
+  <script src="recovery.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><nav class="navbar page-container"><a class="brand" href="/"><span class="brand-cross">✚</span> lifeline</a></nav></header>
+  <main class="form-page"><div class="form-container">
+    <a class="back-link" href="/">← Back to home</a>
+    <section id="forgot-panel" hidden>
+      <h1>Reset your password</h1>
+      <p>Enter your account email to request a reset link.</p>
+      <form id="forgot-form"><div class="form-group"><label for="forgot-email">Email address</label><input id="forgot-email" type="email" autocomplete="email" required></div>
+        <button class="button button-primary" type="submit">Request reset link</button></form>
+    </section>
+    <section id="reset-panel" hidden>
+      <h1>Choose a new password</h1>
+      <form id="reset-form"><div class="form-group"><label for="reset-password">New password</label><input id="reset-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></div>
+        <div class="form-group"><label for="reset-confirm">Confirm password</label><input id="reset-confirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></div>
+        <button class="button button-primary" type="submit">Update password</button></form>
+    </section>
+    <section id="support-panel" hidden>
+      <h1>Contact support</h1>
+      <p>For account or technical help. Do not include medical information or passwords.</p>
+      <form id="support-form"><div class="form-group"><label for="support-email">Reply email</label><input id="support-email" type="email" maxlength="100" autocomplete="email" required></div>
+        <div class="form-group"><label for="support-message">Message</label><textarea id="support-message" minlength="10" maxlength="2000" rows="5" required></textarea></div>
+        <button class="button button-primary" type="submit">Send support request</button></form>
+    </section>
+    <p id="recovery-feedback" role="status" aria-live="polite"></p>
+    <p><a class="back-link" href="support.html?mode=forgot">Password help</a> · <a class="back-link" href="support.html?mode=support">Support</a></p>
+  </div></main>
+</body>
+</html>
