@@ -6,6 +6,7 @@
   <title>Lifeline | Staff workspace</title>
   <link rel="stylesheet" href="staff.css">
   <script src="staff.js" defer></script>
+  <script src="staff-workflows.js" defer></script>
 </head>
 <body class="staff-app">
   <header class="staff-header">
@@ -27,6 +28,7 @@
           <option value="empty">Empty</option>
           <option value="error">Error</option>
         </select>
+        <label class="staff-check"><input type="checkbox" id="simulate-save-error"> Simulate save error</label>
       </div>
       <div id="staff-feedback" role="status" aria-live="polite"></div>
       <div id="staff-content"></div>

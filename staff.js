@@ -138,6 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
       form.elements.note.focus();
       return;
     }
+    if (typeof staffSaveAvailable === "function" && !staffSaveAvailable()) return;
     review.status = values.get("decision");
     review.note = note;
     renderStaffPanel();
