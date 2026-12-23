@@ -456,7 +456,349 @@ document.getElementById("profile-form").addEventListener("submit", async (event)
 });
 
 /* ---------- Dashboard ---------- */
-const panels = { overview: document.getElementById("overview-panel"), medical: document.getElementById("medical-panel") };
+
+/* =========================================
+   FEATURE 2: DONOR RESPONSE AND BOOKING HISTORY
+   Fictional local sample data
+========================================= */
+
+/* Sample donor responses */
+
+const sampleDonorResponses = [
+
+    {
+        id: 201,
+        bloodType: "O+",
+        units: 2,
+        hospital: "Al Salam International Hospital",
+        location: "Maadi, Cairo",
+        requestDate: "2026-12-15",
+        responseDate: "2026-12-16",
+        status: "Accepted"
+    },
+
+    {
+        id: 202,
+        bloodType: "A+",
+        units: 1,
+        hospital: "Dar Al Fouad Hospital",
+        location: "6th of October, Giza",
+        requestDate: "2026-12-17",
+        responseDate: "2026-12-18",
+        status: "Declined"
+    },
+
+    {
+        id: 203,
+        bloodType: "B+",
+        units: 3,
+        hospital: "Cairo University Hospital",
+        location: "Giza",
+        requestDate: "2026-12-19",
+        responseDate: "2026-12-20",
+        status: "Pending"
+    },
+
+    {
+        id: 204,
+        bloodType: "AB+",
+        units: 1,
+        hospital: "Ain Shams University Hospital",
+        location: "Abbassia, Cairo",
+        requestDate: "2026-12-20",
+        responseDate: "2026-12-21",
+        status: "Accepted"
+    }
+
+];
+
+
+/* Sample booking history */
+
+const sampleDonorBookings = [
+
+    {
+        id: 301,
+        bloodType: "O+",
+        hospital: "Al Salam International Hospital",
+        appointmentDate: "2026-12-25",
+        appointmentTime: "10:00 AM",
+        status: "Confirmed"
+    },
+
+    {
+        id: 302,
+        bloodType: "AB+",
+        hospital: "Ain Shams University Hospital",
+        appointmentDate: "2026-12-27",
+        appointmentTime: "12:30 PM",
+        status: "Pending"
+    },
+
+    {
+        id: 303,
+        bloodType: "A+",
+        hospital: "Dar Al Fouad Hospital",
+        appointmentDate: "2026-12-10",
+        appointmentTime: "09:00 AM",
+        status: "Completed"
+    }
+
+];
+
+
+/* Dashboard panels */
+
+const panels = {
+
+    overview: document.getElementById("overview-panel"),
+
+    medical: document.getElementById("medical-panel"),
+
+    donations: document.getElementById("donations-panel")
+
+};
+
+
+/* Display a status badge safely */
+
+function createActivityStatus(status) {
+
+    const badge = document.createElement("span");
+
+    badge.className =
+        "activity-status status-" + status.toLowerCase();
+
+    badge.textContent = status;
+
+    return badge;
+
+}
+
+
+/* Create a detail line */
+
+function createActivityDetail(label, value) {
+
+    const paragraph = document.createElement("p");
+
+    paragraph.className = "activity-detail";
+
+    paragraph.textContent = label + ": " + value;
+
+    return paragraph;
+
+}
+
+
+/* Display response history */
+
+function renderResponseHistory() {
+
+    const container = document.getElementById(
+        "donor-response-history"
+    );
+
+    container.replaceChildren();
+
+    if (sampleDonorResponses.length === 0) {
+
+        const empty = document.createElement("div");
+
+        empty.className = "empty-state";
+
+        const title = document.createElement("strong");
+
+        title.textContent = "No response history yet";
+
+        const message = document.createElement("p");
+
+        message.textContent =
+            "Your responses to blood donation requests will appear here.";
+
+        empty.append(title, message);
+
+        container.append(empty);
+
+        return;
+
+    }
+
+    sampleDonorResponses.forEach(response => {
+
+        const card = document.createElement("article");
+
+        card.className = "activity-card";
+
+        const header = document.createElement("div");
+
+        header.className = "activity-card-header";
+
+        const title = document.createElement("h3");
+
+        title.textContent =
+            `${response.bloodType} · ${response.units} unit(s)`;
+
+        header.append(
+            title,
+            createActivityStatus(response.status)
+        );
+
+        const details = document.createElement("div");
+
+        details.className = "activity-details";
+
+        details.append(
+            createActivityDetail("Hospital", response.hospital),
+            createActivityDetail("Location", response.location),
+            createActivityDetail("Request date", response.requestDate),
+            createActivityDetail("Response date", response.responseDate)
+        );
+
+        card.append(header, details);
+
+        container.append(card);
+
+    });
+
+}
+
+
+/* Display booking history */
+
+function renderBookingHistory() {
+
+    const container = document.getElementById(
+        "donor-booking-history"
+    );
+
+    container.replaceChildren();
+
+    if (sampleDonorBookings.length === 0) {
+
+        const empty = document.createElement("div");
+
+        empty.className = "empty-state";
+
+        const title = document.createElement("strong");
+
+        title.textContent = "No booking history yet";
+
+        const message = document.createElement("p");
+
+        message.textContent =
+            "Your donation appointments will appear here when booked.";
+
+        empty.append(title, message);
+
+        container.append(empty);
+
+        return;
+
+    }
+
+    sampleDonorBookings.forEach(booking => {
+
+        const card = document.createElement("article");
+
+        card.className = "activity-card";
+
+        const header = document.createElement("div");
+
+        header.className = "activity-card-header";
+
+        const title = document.createElement("h3");
+
+        title.textContent =
+            `${booking.bloodType} Donation Appointment`;
+
+        header.append(
+            title,
+            createActivityStatus(booking.status)
+        );
+
+        const details = document.createElement("div");
+
+        details.className = "activity-details";
+
+        details.append(
+            createActivityDetail("Hospital", booking.hospital),
+            createActivityDetail(
+                "Appointment date",
+                booking.appointmentDate
+            ),
+            createActivityDetail(
+                "Appointment time",
+                booking.appointmentTime
+            )
+        );
+
+        card.append(header, details);
+
+        container.append(card);
+
+    });
+
+}
+
+
+/* Main donor activity renderer */
+
+function renderDonorActivity() {
+
+    try {
+
+        document.getElementById(
+            "donor-response-count"
+        ).textContent = sampleDonorResponses.length;
+
+        document.getElementById(
+            "donor-accepted-count"
+        ).textContent = sampleDonorResponses.filter(
+            response => response.status === "Accepted"
+        ).length;
+
+        document.getElementById(
+            "donor-booking-count"
+        ).textContent = sampleDonorBookings.length;
+
+        renderResponseHistory();
+
+        renderBookingHistory();
+
+    } catch (error) {
+
+        const responseContainer = document.getElementById(
+            "donor-response-history"
+        );
+
+        const bookingContainer = document.getElementById(
+            "donor-booking-history"
+        );
+
+        [responseContainer, bookingContainer].forEach(container => {
+
+            container.replaceChildren();
+
+            const errorMessage = document.createElement("p");
+
+            errorMessage.className = "activity-error";
+
+            errorMessage.setAttribute("role", "alert");
+
+            errorMessage.textContent =
+                "Unable to load your activity. Please try again later.";
+
+            container.append(errorMessage);
+
+        });
+
+        console.error("Donor activity error:", error);
+
+    }
+
+}
+
 
 function openDashboard(panel) {
   document.getElementById("dash-name").textContent = session.name;
@@ -465,19 +807,70 @@ function openDashboard(panel) {
   showPanel(panel);
 }
 
+
 function showPanel(name) {
-  Object.entries(panels).forEach(([key, el]) => { el.hidden = key !== name; });
-  document.querySelectorAll(".side-link").forEach((l) => l.classList.toggle("active", l.dataset.panel === name));
-  if (name === "overview") loadDonorData();
-  if (name === "medical") renderMedicalPanel();
-  window.scrollTo({ top: 0 });
+
+    Object.entries(panels).forEach(([key, el]) => {
+
+        el.hidden = key !== name;
+
+    });
+
+    document.querySelectorAll(".side-link").forEach(link => {
+
+        link.classList.toggle(
+            "active",
+            link.dataset.panel === name
+        );
+
+    });
+
+    if (name === "overview") {
+
+        loadDonorData();
+
+    }
+
+    if (name === "medical") {
+
+        renderMedicalPanel();
+
+    }
+
+    if (name === "donations") {
+
+        renderDonorActivity();
+
+    }
+
+    window.scrollTo({ top: 0 });
+
 }
 
-document.querySelectorAll(".side-link").forEach((link) => link.addEventListener("click", () => {
-  const p = link.dataset.panel;
-  if (p === "overview" || p === "medical") showPanel(p);
-  else showToast("This section will be available soon.");
-}));
+
+
+document.querySelectorAll(".side-link").forEach(link => {
+
+    link.addEventListener("click", () => {
+
+        const panelName = link.dataset.panel;
+
+        if (panels[panelName]) {
+
+            showPanel(panelName);
+
+        } else {
+
+            showToast(
+                "This section will be available soon."
+            );
+
+        }
+
+    });
+
+});
+
 
 /* Availability dropdown */
 const availBtn = document.getElementById("avail-btn");
