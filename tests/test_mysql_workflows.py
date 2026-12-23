@@ -70,9 +70,7 @@ class MySQLWorkflowTests(unittest.TestCase):
         overview = self.client.get("/api/donor/overview")
         self.assertEqual(overview.status_code, 200)
         self.assertEqual(overview.get_json()["donor"]["screeningStatus"], "pending")
-        self.assertEqual(self.client.post("/api/donor/responses", json={
-            "requestId": 1, "response": "accept",
-        }).status_code, 403)
+        self.assertEqual(self.client.put("/api/donor/availability", json={"availability": "available"}).status_code, 403)
         self.assertEqual(self.client.get("/api/requester/requests").status_code, 403)
 
     def test_requester_request_lifecycle(self):
@@ -140,7 +138,18 @@ class MySQLWorkflowTests(unittest.TestCase):
         medical = staff_client("Medical Staff")
         self.assertEqual(donor_client.get("/api/staff/workspace").status_code, 403)
         self.assertEqual(medical.put(f"/api/staff/medical-forms/{form_id}", json={"decision": "Approved"}).status_code, 200)
-        self.assertEqual(donor_client.post("/api/donor/responses", json={"requestId": request_id, "response": "accept"}).status_code, 201)
+        self.assertNotIn(request_id, [r["id"] for r in donor_client.get("/api/donor/overview").json["donor"]["requests"]])
+        self.assertEqual(donor_client.post("/api/donor/responses", json={"requestId": request_id, "response": "accept"}).status_code, 409)
+        self.assertEqual(coordinator.put(f"/api/requests/{request_id}/status", json={"status": "Approved"}).status_code, 200)
+        self.assertIn(request_id, [r["id"] for r in donor_client.get("/api/donor/overview").json["donor"]["requests"]])
+        from concurrent.futures import ThreadPoolExecutor
+        cookie = donor_client.get_cookie("session").value
+        def respond(_):
+            client = application.app.test_client()
+            client.set_cookie("session", cookie)
+            return client.post("/api/donor/responses", json={"requestId": request_id, "response": "accept"}).status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(sorted(pool.map(respond, range(2))), [201, 409])
         workspace = coordinator.get("/api/staff/workspace")
         self.assertEqual(workspace.status_code, 200)
         response_id = next(r["Response_ID"] for r in workspace.json["responses"] if r["Request_ID"] == request_id)
@@ -152,6 +161,50 @@ class MySQLWorkflowTests(unittest.TestCase):
         self.assertEqual(coordinator.put(f"/api/staff/bookings/{booking_id}/status", json={"status": "Confirmed"}).status_code, 200)
         self.assertEqual(medical.put(f"/api/staff/bookings/{booking_id}/donation-status", json={"status": "In_Progress"}).status_code, 409)
         self.assertEqual(medical.get("/api/staff/workspace").json["requests"], [])
+        second = requester.post("/api/requester/requests", json={
+            "bloodType": "O+", "quantity": 1, "location": "Cairo",
+            "hospitalName": "Fictional Second Hospital",
+            "requiredDate": (date.today() + timedelta(days=7)).isoformat(),
+        })
+        self.assertEqual(second.status_code, 201)
+        second_id = second.json["request"]["id"]
+        self.assertEqual(coordinator.put(f"/api/requests/{second_id}/status", json={"status": "Approved"}).status_code, 200)
+        self.assertEqual(donor_client.post("/api/donor/responses", json={"requestId": second_id, "response": "accept"}).status_code, 201)
+        responses = coordinator.get("/api/staff/workspace").json["responses"]
+        second_response = next(r["Response_ID"] for r in responses if r["Request_ID"] == second_id)
+        self.assertEqual(coordinator.post("/api/staff/bookings", json={"responseId": second_response, "appointment": appointment}).status_code, 409)
+        later = (datetime.fromisoformat(appointment) + timedelta(hours=1)).isoformat()
+        second_booking = coordinator.post("/api/staff/bookings", json={"responseId": second_response, "appointment": later})
+        self.assertEqual(second_booking.status_code, 201)
+        second_booking_id = second_booking.json["bookingId"]
+        self.assertEqual(coordinator.put(f"/api/staff/bookings/{second_booking_id}/status", json={"status": "Cancelled"}).status_code, 200)
+        self.assertEqual(coordinator.put(f"/api/requests/{second_id}/status", json={"status": "Cancelled"}).status_code, 200)
+        self.assertEqual(coordinator.post("/api/staff/bookings", json={"responseId": second_response, "appointment": later}).status_code, 409)
+        self.assertEqual(coordinator.put(f"/api/requests/{request_id}/status", json={"status": "Completed", "confirmFulfilled": True}).status_code, 409)
+        connection = application.get_db_connection()
+        cursor = connection.cursor()
+        try:
+            # Only the disposable CI database is used by this test class.
+            cursor.execute("UPDATE booking SET Appointment_Date=NOW() - INTERVAL 1 DAY WHERE Booking_ID=%s", (booking_id,))
+            connection.commit()
+        finally:
+            cursor.close()
+            connection.close()
+        self.assertEqual(medical.put(f"/api/staff/bookings/{booking_id}/donation-status", json={"status": "In_Progress"}).status_code, 200)
+        self.assertEqual(coordinator.put(f"/api/staff/bookings/{booking_id}/status", json={"status": "Cancelled"}).status_code, 409)
+        self.assertEqual(medical.put(f"/api/staff/bookings/{booking_id}/donation-status", json={"status": "Completed"}).status_code, 200)
+        self.assertEqual(coordinator.put(f"/api/requests/{request_id}/status", json={"status": "Completed"}).status_code, 400)
+        self.assertEqual(coordinator.put(f"/api/requests/{request_id}/status", json={"status": "Completed", "confirmFulfilled": True}).status_code, 200)
+        self.assertEqual(donor_client.get("/api/donor/overview").json["donor"]["totalDonations"], 1)
+        newer = donor_client.post("/api/donor/medical-form", json={
+            "bloodType": "O+", "consent": True, "answers": {str(i): "no" for i in range(1, 10)},
+        })
+        self.assertEqual(newer.status_code, 201)
+        self.assertEqual(donor_client.put("/api/donor/availability", json={"availability": "available"}).status_code, 403)
+        self.assertEqual(medical.put(f"/api/staff/medical-forms/{form_id}", json={"decision": "Approved"}).status_code, 409)
+        self.assertEqual(donor_client.post("/api/donor/medical-form", json={
+            "bloodType": "O+", "consent": True, "answers": {str(i): "no" for i in range(1, 10)},
+        }).status_code, 409)
 
 
 

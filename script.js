@@ -140,7 +140,6 @@ function afterAuth(isSignup) {
   session.loggedIn = true;
   updateNav();
   if (["Coordinator", "Medical Staff"].includes(session.role)) { window.location.href = "staff.html"; return; }
-  const wantsDonor = session.role === "Donor" && (session.intent === "donor" || isSignup);
   session.intent = null;
   if (session.role === "Donor") startDonorFlow();
   else if (session.role === "Requester") openRequesterDashboard();
@@ -160,7 +159,8 @@ function startDonorFlow() {
 }
 
 async function signOut() {
-  try { await api("/auth/logout", { method: "POST", body: "{}" }); } catch (error) { showToast(error.message); }
+  try { await api("/auth/logout", { method: "POST", body: "{}" }); }
+  catch (error) { showToast(error.message); return; }
   Object.assign(session, { name: "", email: "", role: "", intent: null, loggedIn: false });
   Object.assign(donor, newDonor());
   updateNav();

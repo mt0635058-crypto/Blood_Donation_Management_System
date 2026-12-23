@@ -49,6 +49,23 @@ class RouteTests(unittest.TestCase):
     def test_database_unavailable(self):
         self.assertEqual(self.client.get("/api/stats").status_code, 503)
 
+    def test_invalid_json_and_untrusted_origins(self):
+        self.assertEqual(self.client.post("/api/auth/register", json=[]).status_code, 400)
+        self.assertEqual(self.client.post("/api/auth/login", json={}, headers={"Origin": "https://untrusted.example"}).status_code, 403)
+        self.assertEqual(self.client.post("/api/auth/logout", headers={"Origin": "https://untrusted.example"}).status_code, 403)
+
+    def test_stale_role_is_rejected(self):
+        from unittest.mock import MagicMock
+        connection = MagicMock()
+        connection.cursor.return_value.fetchone.return_value = ("Requester",)
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_role"] = "Donor"
+        with patch.object(application, "get_db_connection", return_value=connection):
+            self.assertEqual(self.client.get("/api/donor/profile").status_code, 401)
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+
     def test_logout_clears_session(self):
         with self.client.session_transaction() as session:
             session["user_id"] = 1

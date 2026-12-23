@@ -1,9 +1,12 @@
-import mysql.connector
-from mysql.connector import Error
+"""MySQL connection factory."""
 import os
+
+import mysql.connector
 from dotenv import load_dotenv
+from mysql.connector import Error
 
 load_dotenv()
+
 
 def get_db_connection():
     try:
@@ -12,12 +15,15 @@ def get_db_connection():
             port=int(os.getenv("DB_PORT", 3306)),
             user=os.getenv("DB_USER"),
             password=os.getenv("DB_PASSWORD"),
-            database=os.getenv("DB_NAME")
+            database=os.getenv("DB_NAME"),
+            connection_timeout=5,
         )
-
         if connection.is_connected():
+            # Lock parent rows explicitly in workflow transactions. READ COMMITTED
+            # avoids gap locks on absent responses and bookings.
+            connection.start_transaction(isolation_level="READ COMMITTED")
             return connection
-
-    except Error as e:
-        print(f"Database connection error: {e}")
+        connection.close()
+    except (Error, ValueError):
+        # The API returns a generic unavailable message without credentials.
         return None

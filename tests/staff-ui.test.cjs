@@ -30,7 +30,7 @@ test("coordinator sees request and booking controls", () => {
   assert.match(run("JSON.stringify(panels())"), /bookings/);
 });
 test("medical staff navigation omits coordinator actions", () => {
-  const run = workspace({...base,role:"Medical Staff",bookings:[{Booking_ID:2,Booking_Status:"Confirmed",Donation_Status:"Not_Started"}]});
+  const run = workspace({...base,role:"Medical Staff",bookings:[{Booking_ID:2,Booking_Status:"Confirmed",Donation_Status:"Not_Started",Appointment_Date:"2000-01-01T10:00:00"}]});
   assert.doesNotMatch(run("JSON.stringify(panels())"), /requests|bookings|responses/);
   assert.match(run('renderWorkflow("donations")'), /data-action="donation"/);
 });
@@ -42,7 +42,7 @@ test("reviews require explicit decisions", () => {
   assert.match(html, /type="checkbox" required/);
 });
 test("only accepted unbooked responses offer booking", () => {
-  const run = workspace({...base,responses:[{Response_ID:1,Response_Status:"Accepted"},{Response_ID:2,Response_Status:"Rejected"}]});
+  const run = workspace({...base,responses:[{Response_ID:1,Response_Status:"Accepted",Request_Status:"Approved"},{Response_ID:2,Response_Status:"Rejected",Request_Status:"Approved"},{Response_ID:3,Response_Status:"Accepted",Request_Status:"Cancelled"}]});
   const html = run('renderWorkflow("responses")');
   assert.equal((html.match(/data-action="create-booking"/g)||[]).length,1);
 });

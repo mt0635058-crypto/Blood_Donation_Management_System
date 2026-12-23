@@ -90,17 +90,20 @@ def manage_requests():
                 "requestDate": r["Request_Date"], "status": r["Request_Status"],
             } for r in rows]})
 
-        data = request.get_json(silent=True) or {}
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return fail("A JSON object is required.", 400)
         blood_type = str(data.get("bloodType", "")).replace("−", "-").strip()
         quantity = data.get("quantity")
         location = data.get("location")
-        hospital = str(data.get("hospitalName", "")).strip()
+        hospital_value = data.get("hospitalName")
+        hospital = hospital_value.strip() if isinstance(hospital_value, str) else ""
         required = str(data.get("requiredDate", "")).strip()
         if blood_type not in BLOOD_TYPES:
             return fail("Choose a valid blood type.", 400)
         if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1 or quantity > 1000:
             return fail("Quantity must be a whole number from 1 to 1000.", 400)
-        if location not in CITIES:
+        if not isinstance(location, str) or location not in CITIES:
             return fail("Choose a supported governorate.", 400)
         if not hospital or len(hospital) > 150:
             return fail("Hospital name is required and must be at most 150 characters.", 400)
@@ -132,7 +135,8 @@ def update_request(request_id):
     user_id, error = requester_id()
     if error:
         return error
-    new_status = (request.get_json(silent=True) or {}).get("status")
+    data = request.get_json(silent=True)
+    new_status = data.get("status") if isinstance(data, dict) else None
     if new_status != "Cancelled":
         return fail("Only cancellation of a pending request is available in Phase 1.", 400)
     connection, error = connection_or_error()
@@ -146,6 +150,13 @@ def update_request(request_id):
             return fail("Request was not found.", 404)
         if row[0] != "Pending":
             return fail("Only pending requests can be cancelled.", 409)
+        cursor.execute(
+            "SELECT b.Booking_ID FROM booking b JOIN donor_response r ON r.Response_ID=b.Response_ID "
+            "WHERE r.Request_ID=%s AND (b.Booking_Status IN ('Pending','Confirmed') OR b.Donation_Status='Completed') "
+            "LIMIT 1 FOR UPDATE", (request_id,),
+        )
+        if cursor.fetchone():
+            return fail("A request with active or completed bookings cannot be cancelled.", 409)
         cursor.execute("UPDATE blood_request SET Request_Status='Cancelled' WHERE Request_ID=%s AND Requester_ID=%s", (request_id, user_id))
         connection.commit()
         return jsonify({"id": request_id, "status": "Cancelled"})
