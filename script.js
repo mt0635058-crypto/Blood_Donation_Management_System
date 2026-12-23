@@ -326,7 +326,19 @@ function renderOverview() {
     status === "pending" ? "Awaiting review by our care team"
     : donor.screeningReviewedAt ? "Reviewed " + formatDate(donor.screeningReviewedAt).short + " " + formatDate(donor.screeningReviewedAt).year
     : "Reviewed by our care team";
-
+  // Eligibility (only shown to approved donors)
+  const elig = getEligibility();
+  const eligCard = document.getElementById("eligibility-card");
+  eligCard.hidden = !approved;
+  eligCard.classList.toggle("ok", elig.eligible);
+  if (elig.eligible) {
+    document.getElementById("eligibility-title").textContent = "You’re eligible now";
+    document.getElementById("eligibility-note").textContent = "You can donate whenever you’re ready.";
+  } else {
+    const f = formatDate(elig.nextDate.toISOString());
+    document.getElementById("eligibility-title").textContent = "You can donate again on " + f.short + " " + f.year;
+    document.getElementById("eligibility-note").textContent = "At least " + DONATION_GAP_MONTHS + " months are needed between donations.";
+  }
   // Requests
   document.getElementById("requests-sub").textContent =
     "Compatible with " + (donor.bloodType || "your blood type") +
