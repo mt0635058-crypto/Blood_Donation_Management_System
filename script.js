@@ -618,6 +618,7 @@ api("/stats").then(({ communityDonors, activeDonors, completedDonations }) => {
   document.getElementById("stat-community-donors").textContent = communityDonors.toLocaleString();
   document.getElementById("stat-active-donors").textContent = activeDonors.toLocaleString();
   document.getElementById("stat-completed-donations").textContent = completedDonations.toLocaleString();
+  document.querySelector(".stats-status").textContent = "Live statistics from Lifeline.";
 }).catch(() => {
   document.querySelector(".stats-status").textContent = "Statistics are unavailable until the database is connected.";
 });
