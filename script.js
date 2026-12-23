@@ -205,10 +205,6 @@ document.querySelectorAll("[data-choice]").forEach((btn) => btn.addEventListener
 }));
 
 /* ---------- Donor profile ---------- */
-document.querySelectorAll(".choice-tab").forEach((tab) => tab.addEventListener("click", () => {
-  document.querySelectorAll(".choice-tab").forEach((t) => t.classList.remove("selected"));
-  tab.classList.add("selected");
-}));
 
 document.getElementById("profile-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -218,7 +214,7 @@ document.getElementById("profile-form").addEventListener("submit", (event) => {
   if (!city) { showToast("Please choose your city from the list."); return; }
   donor.city = city;
     if (selected) donor.availability = selected.dataset.availability;
-  saveDonor();   // TODO(backend): save city + availability.
+    saveDonor();   // TODO(backend): save city.
   openDashboard("medical");
 });
 
