@@ -212,13 +212,12 @@ document.querySelectorAll(".choice-tab").forEach((tab) => tab.addEventListener("
 
 document.getElementById("profile-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const selected = document.querySelector(".choice-tab.selected");
-  if (!selected) { showToast("Please choose your availability status."); return; }
+    const selected = document.querySelector(".choice-tab.selected");   // optional now
   const typed = document.getElementById("profile-city").value.trim().toLowerCase();
   const city = CITIES.find((c) => c.toLowerCase() === typed);
   if (!city) { showToast("Please choose your city from the list."); return; }
   donor.city = city;
-  donor.availability = selected.dataset.availability;
+    if (selected) donor.availability = selected.dataset.availability;
   saveDonor();   // TODO(backend): save city + availability.
   openDashboard("medical");
 });
