@@ -3,6 +3,7 @@
 import os
 import re
 import sys
+import click
 from datetime import date
 from pathlib import Path
 
@@ -18,6 +19,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 load_dotenv(BACKEND_DIR / ".env")
 from database import get_db_connection  # noqa: E402
 from requesters import requesters  # noqa: E402
+from staff_workflows import create_staff_workflows  # noqa: E402
 
 app = Flask(__name__, static_folder=None)
 app.secret_key = os.getenv("FLASK_SECRET_KEY") or "local-development-only-change-me"
@@ -73,6 +75,37 @@ def db_cursor(dictionary=False):
     except Exception:
         connection.close()
         raise
+
+
+app.register_blueprint(create_staff_workflows(db_cursor, ApiError))
+
+
+@app.cli.command("create-staff")
+@click.option("--email", prompt=True)
+@click.option("--first-name", prompt=True)
+@click.option("--last-name", prompt=True)
+@click.option("--role", type=click.Choice(["Coordinator", "Medical Staff"]), prompt=True)
+@click.password_option()
+def create_staff(email, first_name, last_name, role, password):
+    """Create a staff account from the trusted server console."""
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 100:
+        raise click.ClickException("Invalid email.")
+    if not first_name.strip() or not last_name.strip() or max(len(first_name), len(last_name)) > 50 or len(password) < 8:
+        raise click.ClickException("Names and a password of at least 8 characters are required.")
+    connection, cursor = db_cursor()
+    try:
+        cursor.execute(
+            "INSERT INTO users (First_Name,Last_Name,Email,Password_Hash,user_role) VALUES (%s,%s,%s,%s,%s)",
+            (first_name.strip(), last_name.strip(), email.strip().lower(), generate_password_hash(password), role),
+        )
+        connection.commit()
+    except Error as error:
+        connection.rollback()
+        raise click.ClickException("Could not create staff account. Check the email and database migration.") from error
+    finally:
+        cursor.close()
+        connection.close()
+    click.echo("Staff account created.")
 
 
 def current_user(required=True):

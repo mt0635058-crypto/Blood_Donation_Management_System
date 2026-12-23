@@ -1,0 +1,307 @@
+# ==========================================
+# BOOKING CREATION AND STATUS MANAGEMENT
+# ==========================================
+
+from datetime import datetime
+
+
+# 1. USER CLASS
+
+class User:
+    def __init__(self, user_id, username, role):
+        self.user_id = user_id
+        self.username = username
+        self.role = role
+
+
+# 2. DONOR RESPONSE CLASS
+
+class DonorResponse:
+    def __init__(self, response_id, donor_id,
+                 requester_id, status):
+
+        self.response_id = response_id
+        self.donor_id = donor_id
+        self.requester_id = requester_id
+        self.status = status
+
+
+# 3. BOOKING CLASS
+
+class Booking:
+    def __init__(self, booking_id, response_id,
+                 donor_id, appointment, location):
+
+        self.booking_id = booking_id
+        self.response_id = response_id
+        self.donor_id = donor_id
+        self.appointment = appointment
+        self.location = location
+        self.status = "Pending"
+
+
+# 4. BOOKING MANAGEMENT
+
+class BookingManagement:
+
+    def __init__(self):
+        self.responses = []
+        self.bookings = []
+
+    # Find Donor Response
+    def find_response(self, response_id):
+
+        for response in self.responses:
+            if response.response_id == response_id:
+                return response
+
+        return None
+
+    # Find Booking
+    def find_booking(self, booking_id):
+
+        for booking in self.bookings:
+            if booking.booking_id == booking_id:
+                return booking
+
+        return None
+
+    # Validate Appointment Data
+    def validate_appointment(self, appointment, location):
+
+        if not isinstance(location, str) or not location.strip():
+            print("Invalid appointment location.")
+            return False
+
+        try:
+            appointment_date = datetime.strptime(
+                appointment, "%Y-%m-%d %H:%M"
+            )
+
+            if appointment_date <= datetime.now():
+                print("Appointment must be in the future.")
+                return False
+
+        except (ValueError, TypeError):
+            print("Invalid appointment date or time.")
+            return False
+
+        return True
+
+    # Create Booking
+    def create_booking(self, user, response_id,
+                       appointment, location):
+
+        if user is None or user.role != "Coordinator":
+            print("Access Denied.")
+            return False
+
+        response = self.find_response(response_id)
+
+        if response is None:
+            print("Response not found.")
+            return False
+
+        if response.status != "Accepted":
+            print("Only accepted responses can be booked.")
+            return False
+
+        # Prevent Duplicate Bookings
+        for booking in self.bookings:
+
+            if booking.response_id == response_id:
+                print("Booking already exists.")
+                return False
+
+        if not self.validate_appointment(
+            appointment, location
+        ):
+            return False
+
+        new_booking = Booking(
+            len(self.bookings) + 1,
+            response_id,
+            response.donor_id,
+            appointment,
+            location.strip()
+        )
+
+        self.bookings.append(new_booking)
+
+        print("Booking created successfully.")
+        return True
+
+    # Update Booking Status
+    def update_status(self, user, booking_id, new_status):
+
+        if user is None or user.role not in [
+            "Coordinator", "Medical Staff"
+        ]:
+            print("Access Denied.")
+            return False
+
+        booking = self.find_booking(booking_id)
+
+        if booking is None:
+            print("Booking not found.")
+            return False
+
+        # Permitted Status Transitions
+        transitions = {
+            "Pending": ["Confirmed", "Cancelled"],
+            "Confirmed": ["Completed", "Cancelled"],
+            "Completed": [],
+            "Cancelled": []
+        }
+
+        if new_status not in transitions[booking.status]:
+            print("Invalid status transition.")
+            return False
+
+        # Only Medical Staff can complete bookings
+        if new_status == "Completed":
+
+            if user.role != "Medical Staff":
+                print("Access Denied.")
+                return False
+
+            appointment_date = datetime.strptime(
+                booking.appointment, "%Y-%m-%d %H:%M"
+            )
+
+            if appointment_date > datetime.now():
+                print("Appointment has not started yet.")
+                return False
+
+        # Only Coordinators can confirm or cancel
+        elif user.role != "Coordinator":
+            print("Access Denied.")
+            return False
+
+        booking.status = new_status
+
+        print("Booking status updated to:", new_status)
+        return True
+
+
+# 5. TESTING
+
+def test_booking_management():
+
+    from datetime import timedelta
+
+    print("\n====== BOOKING MANAGEMENT TESTS ======")
+
+    management = BookingManagement()
+
+    coordinator = User(1, "coordinator1", "Coordinator")
+    donor = User(2, "donor1", "Donor")
+    medical = User(3, "medical1", "Medical Staff")
+
+    accepted_response = DonorResponse(
+        101, 2, 4, "Accepted"
+    )
+
+    pending_response = DonorResponse(
+        102, 2, 4, "Pending"
+    )
+
+    management.responses.append(accepted_response)
+    management.responses.append(pending_response)
+
+    appointment = (
+        datetime.now() + timedelta(days=1)
+    ).strftime("%Y-%m-%d %H:%M")
+
+    location = "Blood Bank Center"
+
+    # Test 1: Create Valid Booking
+    print("\nTest 1: Create valid booking")
+
+    assert management.create_booking(
+        coordinator, 101, appointment, location
+    )
+
+    # Test 2: Prevent Duplicate Booking
+    print("\nTest 2: Duplicate booking")
+
+    assert not management.create_booking(
+        coordinator, 101, appointment, location
+    )
+
+    # Test 3: Reject Pending Response
+    print("\nTest 3: Booking a pending response")
+
+    assert not management.create_booking(
+        coordinator, 102, appointment, location
+    )
+
+    # Test 4: Invalid Appointment
+    print("\nTest 4: Invalid appointment")
+
+    assert not management.validate_appointment(
+        "invalid-date", location
+    )
+
+    # Test 5: Unauthorized Booking
+    print("\nTest 5: Donor creating booking")
+
+    assert not management.create_booking(
+        donor, 101, appointment, location
+    )
+
+    # Test 6: Invalid Status Transition
+    print("\nTest 6: Pending to Completed")
+
+    assert not management.update_status(
+        medical, 1, "Completed"
+    )
+
+    # Test 7: Confirm Booking
+    print("\nTest 7: Confirm booking")
+
+    assert management.update_status(
+        coordinator, 1, "Confirmed"
+    )
+
+    # Test 8: Unauthorized Status Update
+    print("\nTest 8: Donor updating status")
+
+    assert not management.update_status(
+        donor, 1, "Cancelled"
+    )
+
+    # Test 9: Complete Booking Before Appointment
+    print("\nTest 9: Early completion")
+
+    assert not management.update_status(
+        medical, 1, "Completed"
+    )
+
+    # Test 10: Complete Booking
+    print("\nTest 10: Complete booking")
+
+    # Simulate an appointment that has already started
+    management.find_booking(1).appointment = (
+        datetime.now() - timedelta(hours=1)
+    ).strftime("%Y-%m-%d %H:%M")
+
+    assert management.update_status(
+        medical, 1, "Completed"
+    )
+
+    # Test 11: Change Completed Booking
+    print("\nTest 11: Change completed booking")
+
+    assert not management.update_status(
+        coordinator, 1, "Cancelled"
+    )
+
+    print("\nAll 11 tests passed.")
+
+
+# 6. MAIN PROGRAM
+
+if __name__ == "__main__":
+
+    test_booking_management()

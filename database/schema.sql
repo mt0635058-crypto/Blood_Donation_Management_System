@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
     Last_Name VARCHAR(50) NOT NULL,
     Email VARCHAR(100) NOT NULL UNIQUE,
     Password_Hash VARCHAR(255) NOT NULL,
-    user_role ENUM('Donor', 'Requester') NOT NULL,
+    user_role ENUM('Donor', 'Requester', 'Coordinator', 'Medical Staff') NOT NULL,
     Phone VARCHAR(20),
     Date_of_Birth DATE
 );
