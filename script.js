@@ -173,7 +173,7 @@ document.getElementById("signin-form").addEventListener("submit", async (event) 
   const email = document.getElementById("signin-email").value.trim();
   const password = document.getElementById("signin-password").value;
   try {
-    const { user } = await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+    const { user } = await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password, remember: document.getElementById("remember-me").checked }) });
     session.email = user.email; session.name = user.firstName; session.role = user.role;
     document.getElementById("signin-form").reset();
     if (session.role === "Donor") {
@@ -347,6 +347,8 @@ document.getElementById("profile-form").addEventListener("submit", async (event)
 
 const panels = {
   overview: document.getElementById("overview-panel"),
+  blood: document.getElementById("blood-panel"),
+  profile: document.getElementById("donor-profile-panel"),
   medical: document.getElementById("medical-panel"),
   donations: document.getElementById("donations-panel")
 };
@@ -371,6 +373,11 @@ async function renderDonorActivity() {
         const detail = document.createElement("p");
         detail.textContent = (item.hospital || "Hospital not specified") + " · " + (item.location || "") + " · " + (item.date || "");
         card.append(title, detail);
+        if (item.donationStatus) {
+          const status = document.createElement("p");
+          status.textContent = "Donation: " + item.donationStatus.replaceAll("_", " ");
+          card.append(status);
+        }
         container.append(card);
       }
     }
@@ -392,14 +399,15 @@ function openDashboard(panel) {
 function showPanel(name) {
   Object.entries(panels).forEach(([key, el]) => { el.hidden = key !== name; });
   document.querySelectorAll(".side-link").forEach(link => link.classList.toggle("active", link.dataset.panel === name));
-  if (name === "overview") loadDonorData();
+  if (name === "overview" || name === "blood") loadDonorData();
+  if (name === "profile") loadDonorProfile();
   if (name === "medical") renderMedicalPanel();
   if (name === "donations") renderDonorActivity();
   window.scrollTo({ top: 0 });
 }
 document.querySelectorAll(".side-link").forEach(link => link.addEventListener("click", () => {
   if (panels[link.dataset.panel]) showPanel(link.dataset.panel);
-  else showToast("This section will be available soon.");
+  else showToast("This section is unavailable.");
 }));
 
 /* Availability dropdown */
@@ -488,7 +496,11 @@ function renderOverview() {
   document.getElementById("requests-sub").textContent =
     "Compatible with " + (donor.bloodType || "your blood type") +
     (donor.city ? " · " + donor.city : "");
-  const list = document.getElementById("request-list");
+  renderRequestList(document.getElementById("request-list"));
+  renderRequestList(document.getElementById("blood-request-list"));
+}
+
+function renderRequestList(list) {
   if (!donor.requests.length) {
     list.innerHTML = '<div class="empty-state"><strong>No requests near you yet</strong>When someone nearby needs your blood type, it will appear here.</div>';
   } else {
@@ -558,6 +570,11 @@ function renderMedicalPanel() {
   success.hidden = !donor.formSubmitted;
   if (donor.formSubmitted) {
     success.querySelector("h2").textContent = "Your form has been submitted";
+    const reviewed = ["approved", "rejected"].includes(donor.screeningStatus);
+    document.getElementById("new-medical-form").hidden = !reviewed;
+    document.getElementById("med-review-message").textContent = reviewed
+      ? "Latest review: " + donor.screeningStatus + ". Submit a new form when an updated review is needed."
+      : "Your form is awaiting review by medical staff.";
     return;
   }
   // keep what is selected while switching between pages (not saved anywhere)
@@ -567,6 +584,41 @@ function renderMedicalPanel() {
   });
   document.querySelectorAll("#blood-chips button").forEach((b) => b.classList.toggle("selected", b.dataset.bt === donor.bloodType));
 }
+
+document.getElementById("new-medical-form").addEventListener("click", () => {
+  donor.formSubmitted = false;
+  donor.answers = {};
+  document.getElementById("med-confirm").checked = false;
+  renderMedicalPanel();
+});
+
+async function loadDonorProfile() {
+  const feedback = document.getElementById("donor-profile-feedback");
+  feedback.textContent = "Loading profile…";
+  try {
+    const { profile } = await api("/donor/profile");
+    if (!profile) throw new Error("Complete your donor profile first.");
+    Object.assign(donor, profile);
+    document.getElementById("donor-profile-account").textContent = session.name + " · " + session.email + " · " + (profile.bloodType || "");
+    document.getElementById("donor-profile-screening").textContent = "Screening: " + (profile.screeningStatus || "pending");
+    document.getElementById("donor-profile-city").value = profile.city || "";
+    feedback.textContent = "";
+  } catch (error) { feedback.textContent = error.message; }
+}
+document.getElementById("donor-profile-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const feedback = document.getElementById("donor-profile-feedback");
+  const typed = document.getElementById("donor-profile-city").value.trim().toLowerCase();
+  const city = CITIES.find(value => value.toLowerCase() === typed);
+  if (!city) { feedback.textContent = "Choose a supported city."; return; }
+  const restore = setSubmitLoading(event.currentTarget, "Saving…");
+  try {
+    const result = await api("/donor/profile", { method: "PUT", body: JSON.stringify({city, availability: donor.availability}) });
+    Object.assign(donor, result.profile);
+    feedback.textContent = "Profile saved.";
+  } catch (error) { feedback.textContent = error.message; }
+  finally { restore(); }
+});
 
 let redirectTimer;
 document.getElementById("medical-form").addEventListener("submit", async (event) => {

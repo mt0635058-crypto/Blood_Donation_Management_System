@@ -43,7 +43,7 @@ def create_staff_workflows(db_cursor, api_error):
     def pending_forms():
         connection, cursor = db_cursor(dictionary=True)
         try:
-            authorize(cursor, {"Coordinator", "Medical Staff"})
+            authorize(cursor, {"Medical Staff"})
             cursor.execute(
                 "SELECT m.* FROM medical_form m WHERE m.Review_Status='Pending' "
                 "AND m.Form_ID=(SELECT MAX(m2.Form_ID) FROM medical_form m2 WHERE m2.Donor_ID=m.Donor_ID) ORDER BY m.Form_ID"
@@ -60,7 +60,7 @@ def create_staff_workflows(db_cursor, api_error):
             raise api_error("Choose Approved or Rejected.")
         connection, cursor = db_cursor(dictionary=True)
         try:
-            authorize(cursor, {"Coordinator", "Medical Staff"})
+            authorize(cursor, {"Medical Staff"})
             cursor.execute("SELECT Donor_ID FROM medical_form WHERE Form_ID=%s", (form_id,))
             row = cursor.fetchone()
             if not row:
@@ -263,6 +263,8 @@ def create_staff_workflows(db_cursor, api_error):
                 or status not in DONATION_TRANSITIONS.get(booking["Donation_Status"], set())):
                 raise api_error("Invalid donation status transition.", 409)
             if status == "In_Progress":
+                if payload().get("confirmEligibility") is not True:
+                    raise api_error("Confirm that medical staff assessed eligibility for this donation.")
                 require_approved(donor, api_error)
                 if donor["Blood_Type"] != req["Blood_Type"] or donor["City"] != req["Location"]:
                     raise api_error("The donor no longer matches the request.", 409)
@@ -283,14 +285,15 @@ def create_staff_workflows(db_cursor, api_error):
         connection, cursor = db_cursor(dictionary=True)
         try:
             _, role = authorize(cursor, {"Coordinator", "Medical Staff"})
-            cursor.execute(
-                "SELECT m.*, u.First_Name, u.Last_Name, d.Blood_Type "
-                "FROM medical_form m JOIN donor_profile d ON d.DONOR_ID=m.Donor_ID "
-                "JOIN users u ON u.User_ID=d.DONOR_ID WHERE m.Review_Status='Pending' "
-                "AND m.Form_ID=(SELECT MAX(m2.Form_ID) FROM medical_form m2 WHERE m2.Donor_ID=m.Donor_ID) ORDER BY m.Form_ID"
-            )
-            forms = cursor.fetchall()
-            requests, responses = [], []
+            forms, requests, responses = [], [], []
+            if role == "Medical Staff":
+                cursor.execute(
+                    "SELECT m.*, u.First_Name, u.Last_Name, d.Blood_Type "
+                    "FROM medical_form m JOIN donor_profile d ON d.DONOR_ID=m.Donor_ID "
+                    "JOIN users u ON u.User_ID=d.DONOR_ID WHERE m.Review_Status='Pending' "
+                    "AND m.Form_ID=(SELECT MAX(m2.Form_ID) FROM medical_form m2 WHERE m2.Donor_ID=m.Donor_ID) ORDER BY m.Form_ID"
+                )
+                forms = cursor.fetchall()
             if role == "Coordinator":
                 cursor.execute("SELECT Request_ID, Blood_Type, Quantity, Location, Hospital_Name, Required_Date, Request_Status FROM blood_request ORDER BY Request_ID DESC")
                 requests = cursor.fetchall()
@@ -308,7 +311,8 @@ def create_staff_workflows(db_cursor, api_error):
                 "u.First_Name, u.Last_Name, q.Hospital_Name, q.Blood_Type "
                 "FROM booking b JOIN donor_response r ON r.Response_ID=b.Response_ID "
                 "JOIN users u ON u.User_ID=r.Donor_ID JOIN blood_request q ON q.Request_ID=r.Request_ID "
-                "ORDER BY b.Appointment_Date DESC"
+                + ("WHERE b.Booking_Status='Confirmed' " if role == "Medical Staff" else "")
+                + "ORDER BY b.Appointment_Date DESC"
             )
             bookings = cursor.fetchall()
             return jsonify(iso_values({"role": role, "forms": forms, "requests": requests, "responses": responses, "bookings": bookings}))

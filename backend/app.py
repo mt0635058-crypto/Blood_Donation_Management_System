@@ -5,7 +5,7 @@ import re
 import secrets
 import sys
 import click
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -21,6 +21,7 @@ load_dotenv(BACKEND_DIR / ".env")
 from database import get_db_connection  # noqa: E402
 from requesters import requesters  # noqa: E402
 from staff_workflows import create_staff_workflows  # noqa: E402
+from staff_accounts import provision_accounts, migrate_staff_roles  # noqa: E402
 from workflow_rules import OPEN_REQUESTS, lock_request, lock_donor, require_approved  # noqa: E402
 
 app = Flask(__name__, static_folder=None)
@@ -30,6 +31,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.getenv("FLASK_COOKIE_SECURE", "false").lower() == "true",
     MAX_CONTENT_LENGTH=32 * 1024,
+    PERMANENT_SESSION_LIFETIME=timedelta(days=14),
 )
 
 origins = [item.strip() for item in os.getenv(
@@ -120,6 +122,21 @@ def protect_session_routes():
 
 
 
+@app.cli.command("migrate-staff-roles")
+def migrate_staff_roles_command():
+    """Extend the legacy users role enum for staff accounts."""
+    connection = get_db_connection()
+    if connection is None:
+        raise click.ClickException("Database is unavailable.")
+    try:
+        changed = migrate_staff_roles(connection)
+    except (ValueError, Error) as error:
+        raise click.ClickException("Role migration failed. Inspect the column definition before retrying.") from error
+    finally:
+        connection.close()
+    click.echo("Staff roles added." if changed else "Staff roles already supported.")
+
+
 @app.cli.command("create-staff")
 @click.option("--email", prompt=True)
 @click.option("--first-name", prompt=True)
@@ -128,24 +145,38 @@ def protect_session_routes():
 @click.password_option()
 def create_staff(email, first_name, last_name, role, password):
     """Create a staff account from the trusted server console."""
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 100:
-        raise click.ClickException("Invalid email.")
-    if not first_name.strip() or not last_name.strip() or max(len(first_name), len(last_name)) > 50 or len(password) < 8:
-        raise click.ClickException("Names and a password of at least 8 characters are required.")
-    connection, cursor = db_cursor()
+    connection = get_db_connection()
+    if connection is None:
+        raise click.ClickException("Database is unavailable.")
     try:
-        cursor.execute(
-            "INSERT INTO users (First_Name,Last_Name,Email,Password_Hash,user_role) VALUES (%s,%s,%s,%s,%s)",
-            (first_name.strip(), last_name.strip(), email.strip().lower(), generate_password_hash(password), role),
-        )
-        connection.commit()
-    except Error as error:
-        connection.rollback()
-        raise click.ClickException("Could not create staff account. Check the email and database migration.") from error
+        created = provision_accounts(connection, [(email, first_name, last_name, role, password)])[0]
+    except (ValueError, Error) as error:
+        raise click.ClickException("Could not provision the account. Check its details and database.") from error
     finally:
-        cursor.close()
         connection.close()
-    click.echo("Staff account created.")
+    click.echo("Staff account created." if created else "Staff account already matches.")
+
+
+@app.cli.command("provision-staff")
+def provision_staff():
+    """Provision both staff roles from private environment variables."""
+    accounts = [
+        (os.getenv("LIFELINE_COORDINATOR_EMAIL"), os.getenv("LIFELINE_COORDINATOR_FIRST_NAME", "Coordinator"),
+         os.getenv("LIFELINE_COORDINATOR_LAST_NAME", "Staff"), "Coordinator", os.getenv("LIFELINE_COORDINATOR_PASSWORD")),
+        (os.getenv("LIFELINE_MEDICAL_EMAIL"), os.getenv("LIFELINE_MEDICAL_FIRST_NAME", "Medical"),
+         os.getenv("LIFELINE_MEDICAL_LAST_NAME", "Staff"), "Medical Staff", os.getenv("LIFELINE_MEDICAL_PASSWORD")),
+    ]
+    connection = get_db_connection()
+    if connection is None:
+        raise click.ClickException("Database is unavailable.")
+    try:
+        results = provision_accounts(connection, accounts)
+    except (ValueError, Error) as error:
+        raise click.ClickException("Staff provisioning failed. Check private settings and existing accounts.") from error
+    finally:
+        connection.close()
+    click.echo("Staff accounts checked. Created: " + str(sum(results)) + ".")
+
 
 
 def current_user(required=True):
@@ -255,6 +286,7 @@ def login():
         if not row or not check_password_hash(row[5], password):
             raise ApiError("Incorrect email or password. Please try again.", 401)
         session.clear()
+        session.permanent = data.get("remember") is True
         session["user_id"] = row[0]
         session["user_role"] = row[4]
         return jsonify({"user": user_summary(row)})
@@ -409,13 +441,14 @@ def donor_activity():
             "bloodType": row["Blood_Type"], "hospital": row["Hospital_Name"], "location": row["Location"],
         } for row in cursor.fetchall()]
         cursor.execute(
-            "SELECT b.Booking_Status, b.Appointment_Date, br.Blood_Type, br.Hospital_Name, br.Location "
+            "SELECT b.Booking_Status, b.Donation_Status, b.Appointment_Date, br.Blood_Type, br.Hospital_Name, br.Location "
             "FROM booking b JOIN donor_response r ON r.Response_ID=b.Response_ID "
             "JOIN blood_request br ON br.Request_ID=r.Request_ID "
             "WHERE r.Donor_ID=%s ORDER BY b.Appointment_Date DESC", (user_id,)
         )
         bookings = [{
-            "status": row["Booking_Status"], "date": row["Appointment_Date"].isoformat() if row["Appointment_Date"] else "",
+            "status": row["Booking_Status"], "donationStatus": row["Donation_Status"],
+            "date": row["Appointment_Date"].isoformat() if row["Appointment_Date"] else "",
             "bloodType": row["Blood_Type"], "hospital": row["Hospital_Name"], "location": row["Location"],
         } for row in cursor.fetchall()]
         return jsonify({"responses": responses, "bookings": bookings})

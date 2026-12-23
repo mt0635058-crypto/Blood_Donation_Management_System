@@ -35,7 +35,7 @@ test("medical staff navigation omits coordinator actions", () => {
   assert.match(run('renderWorkflow("donations")'), /data-action="donation"/);
 });
 test("reviews require explicit decisions", () => {
-  const run = workspace({...base, forms:[{Form_ID:9,First_Name:"Test",Last_Name:"Donor"}]});
+  const run = workspace({...base, role:"Medical Staff", forms:[{Form_ID:9,First_Name:"Test",Last_Name:"Donor"}]});
   const html = run('renderWorkflow("reviews")');
   assert.match(html, /Approved/);
   assert.match(html, /Rejected/);
@@ -45,4 +45,10 @@ test("only accepted unbooked responses offer booking", () => {
   const run = workspace({...base,responses:[{Response_ID:1,Response_Status:"Accepted",Request_Status:"Approved"},{Response_ID:2,Response_Status:"Rejected",Request_Status:"Approved"},{Response_ID:3,Response_Status:"Accepted",Request_Status:"Cancelled"}]});
   const html = run('renderWorkflow("responses")');
   assert.equal((html.match(/data-action="create-booking"/g)||[]).length,1);
+});
+
+test("coordinators cannot review medical forms", () => {
+  const run = workspace({...base, forms:[{Form_ID:1}]});
+  assert.doesNotMatch(run('JSON.stringify(panels())'), /reviews/);
+  assert.doesNotMatch(run('renderWorkflow("reviews")'), /data-action="review"/);
 });

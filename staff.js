@@ -46,11 +46,12 @@ function list(items, render, empty = "No records found.") {
 }
 function panels() {
   return staffData.role === "Coordinator"
-    ? [["overview","Overview"],["reviews","Medical form review"],["requests","Blood requests"],["responses","Donor responses"],["bookings","Bookings"]]
+    ? [["overview","Overview"],["requests","Blood requests"],["responses","Donor responses"],["bookings","Bookings"]]
     : [["overview","Overview"],["reviews","Medical form review"],["donations","Donation status"]];
 }
 function renderStaff() {
   const links = panels();
+  document.getElementById("staff-role").textContent = staffData.role === "Coordinator" ? "Blood Donation Coordinator" : "Medical Staff";
   staffNav.innerHTML = links.map(([key,label]) => '<button type="button" data-panel="' + key + '"' +
     (key === currentPanel ? ' aria-current="page"' : "") + '>' + label + '</button>').join("");
   staffContent.innerHTML = renderWorkflow(currentPanel);
@@ -75,6 +76,14 @@ staffNav.addEventListener("click", event => {
   const button = event.target.closest("[data-panel]");
   if (!button || !staffData) return;
   currentPanel = button.dataset.panel;
+  staffNotice("");
+  renderStaff();
+  staffContent.querySelector("h1")?.focus();
+});
+staffContent.addEventListener("click", event => {
+  const button = event.target.closest("[data-go]");
+  if (!button || !staffData || !panels().some(([key]) => key === button.dataset.go)) return;
+  currentPanel = button.dataset.go;
   staffNotice("");
   renderStaff();
   staffContent.querySelector("h1")?.focus();

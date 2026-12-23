@@ -42,10 +42,21 @@ class StaffWorkspaceTests(unittest.TestCase):
     def test_coordinator_receives_workspace(self):
         self.login()
         self.cursor.fetchone.return_value = {"user_role": "Coordinator"}
-        self.cursor.fetchall.side_effect = [[], [{"Request_ID": 2}], [], []]
+        self.cursor.fetchall.side_effect = [[{"Request_ID": 2}], [], []]
         response = self.client.get("/api/staff/workspace")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["requests"], [{"Request_ID": 2}])
+
+    def test_coordinator_cannot_read_medical_forms(self):
+        self.login()
+        self.cursor.fetchone.return_value = {"user_role": "Coordinator"}
+        self.assertEqual(self.client.get("/api/staff/medical-forms").status_code, 403)
+        self.assertEqual(self.client.put("/api/staff/medical-forms/1", json={"decision": "Approved"}).status_code, 403)
+
+    def test_medical_staff_cannot_update_requests(self):
+        self.login()
+        self.cursor.fetchone.return_value = {"user_role": "Medical Staff"}
+        self.assertEqual(self.client.put("/api/requests/1/status", json={"status": "Approved"}).status_code, 403)
 
     def test_staff_assets_are_served(self):
         for path in ("/staff.html", "/staff.css", "/staff.js", "/staff-workflows.js", "/accessibility.js", "/accessibility.css"):

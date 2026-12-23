@@ -7,11 +7,18 @@ const bookingTransitions = {Pending:["Confirmed","Rejected","Cancelled"],Confirm
 const donationTransitions = {Not_Started:["In_Progress","Cancelled"],In_Progress:["Completed","Cancelled"]};
 function renderWorkflow(panel) {
   if (panel === "overview") {
-    return heading("Staff overview", staffData.role) + '<div class="staff-grid">' +
-      [["Pending medical forms",staffData.forms.length],["Bookings",staffData.bookings.length],
-       ...(staffData.role === "Coordinator" ? [["Blood requests",staffData.requests.length],["Donor responses",staffData.responses.length]] : [])]
-      .map(([label,count]) => card('<h2>' + label + '</h2><span class="staff-count">' + count + '</span>')).join("") + '</div>';
+    const coordinator = staffData.role === "Coordinator";
+    const links = coordinator
+      ? [["requests","Blood requests",staffData.requests.length],["responses","Donor responses",staffData.responses.length],["bookings","Bookings",staffData.bookings.length]]
+      : [["reviews","Pending medical forms",staffData.forms.length],["donations","Donation status",staffData.bookings.length]];
+    return heading(coordinator ? "Coordinator overview" : "Medical staff overview",
+      coordinator ? "Review blood requests, arrange appointments for accepted responses, and manage bookings."
+      : "Review pending donor forms and record donation outcomes for confirmed appointments.") +
+      '<div class="staff-grid">' + links.map(([key,label,count]) => card('<h2>' + label + '</h2><span class="staff-count">' + count +
+      '</span><button type="button" class="staff-button" data-go="' + key + '">Open</button>')).join("") + '</div>';
   }
+  const allowed = staffData.role === "Coordinator" ? ["requests","responses","bookings"] : ["reviews","donations"];
+  if (!allowed.includes(panel)) return heading("Access denied");
   if (panel === "reviews") return heading("Medical form review", "Review each pending form before recording a decision.") +
     list(staffData.forms, f => card('<h2>Form ' + Number(f.Form_ID) + '</h2>' +
       details([["Donor", f.First_Name + " " + f.Last_Name],["Blood type",f.Blood_Type],
@@ -34,7 +41,8 @@ function renderWorkflow(panel) {
   if (panel === "donations") return heading("Donation status", "Updates are available for confirmed appointments that have begun.") +
     list(staffData.bookings.filter(b => b.Booking_Status === "Confirmed"), b => card('<h2>Booking ' + Number(b.Booking_ID) + '</h2>' +
       details([["Donor",b.First_Name + " " + b.Last_Name],["Hospital",b.Hospital_Name],["Appointment",b.Appointment_Date],["Donation status",b.Donation_Status]]) +
-      (new Date(b.Appointment_Date) <= new Date() && donationTransitions[b.Donation_Status] ? action("donation", b.Booking_ID, "Update donation", donationTransitions[b.Donation_Status]) : "")));
+      (new Date(b.Appointment_Date) <= new Date() && donationTransitions[b.Donation_Status] ? action("donation", b.Booking_ID, "Update donation", donationTransitions[b.Donation_Status])
+        .replace("Confirm this change", "I confirm the recorded outcome and that eligibility was assessed before starting") : "")));
   return heading("Workspace");
 }
 staffContent.addEventListener("submit", async event => {
@@ -49,7 +57,7 @@ staffContent.addEventListener("submit", async event => {
     request:["/requests/" + id + "/status", "PUT", {status, confirmFulfilled: status === "Completed" && Boolean(form.querySelector('input[type="checkbox"]')?.checked)}],
     response:["/staff/responses/" + id + "/status", "PUT", {status}],
     booking:["/staff/bookings/" + id + "/status", "PUT", {status}],
-    donation:["/staff/bookings/" + id + "/donation-status", "PUT", {status}],
+    donation:["/staff/bookings/" + id + "/donation-status", "PUT", {status, confirmEligibility: Boolean(form.querySelector('input[type="checkbox"]')?.checked)}],
     "create-booking":["/staff/bookings", "POST", {responseId:id,appointment:values.get("appointment")}]
   };
   if (!routes[kind]) return;

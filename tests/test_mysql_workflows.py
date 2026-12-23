@@ -190,7 +190,8 @@ class MySQLWorkflowTests(unittest.TestCase):
         finally:
             cursor.close()
             connection.close()
-        self.assertEqual(medical.put(f"/api/staff/bookings/{booking_id}/donation-status", json={"status": "In_Progress"}).status_code, 200)
+        self.assertEqual(medical.put(f"/api/staff/bookings/{booking_id}/donation-status", json={"status": "In_Progress"}).status_code, 400)
+        self.assertEqual(medical.put(f"/api/staff/bookings/{booking_id}/donation-status", json={"status": "In_Progress", "confirmEligibility": True}).status_code, 200)
         self.assertEqual(coordinator.put(f"/api/staff/bookings/{booking_id}/status", json={"status": "Cancelled"}).status_code, 409)
         self.assertEqual(medical.put(f"/api/staff/bookings/{booking_id}/donation-status", json={"status": "Completed"}).status_code, 200)
         self.assertEqual(coordinator.put(f"/api/requests/{request_id}/status", json={"status": "Completed"}).status_code, 400)

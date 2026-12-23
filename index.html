@@ -77,7 +77,7 @@
         <div class="section-heading care-heading"><h2>Care you can count on.</h2></div>
         <div class="care-grid">
           <article><h3>Privacy comes first</h3><p>Medical details are only shared with authorized care teams.</p></article>
-          <article><h3>Human coordination</h3><p>Dedicated coordinators review screening forms and bookings.</p></article>
+          <article><h3>Human coordination</h3><p>Medical staff review donor forms. Coordinators manage requests and bookings.</p></article>
           <article><h3>Clear at every step</h3><p>Timely status updates help you know what happens next.</p></article>
         </div>
       </div></section>
@@ -98,13 +98,13 @@
           <div class="auth-form-wrap">
             <p class="auth-kicker">WELCOME BACK</p>
             <h2>Good to see you again</h2>
-            <p class="auth-subtitle">Sign in to manage your donation journey.</p>
+            <p class="auth-subtitle">Donors, requesters and authorized staff sign in here. Your role opens the appropriate workspace.</p>
             <form id="signin-form">
               <label for="signin-email">Email address</label>
               <input id="signin-email" type="email" placeholder="alex.morgan@email.com" required>
               <label for="signin-password">Password</label>
               <input id="signin-password" type="password" placeholder="Enter your password" required>
-              <div class="form-between"><label class="check-label"><input type="checkbox"> Remember me</label><a href="#" id="forgot-link">Forgot password?</a></div>
+              <div class="form-between"><label class="check-label"><input type="checkbox" id="remember-me"> Remember me</label><a href="#" id="forgot-link">Forgot password?</a></div>
               <p class="form-error" id="signin-error" role="alert" hidden></p>
               <button class="button button-primary submit-button" type="submit">Sign in securely</button>
             </form>
@@ -391,6 +391,25 @@
             <div class="request-list" id="request-list"></div>
           </div>
 
+          <div id="blood-panel" hidden>
+            <p class="crumb">WORKSPACE / BLOOD REQUESTS</p>
+            <h1 class="dash-title">Blood requests</h1>
+            <p class="dash-lead">Accept a matching request to let the coordinator arrange an appointment. A response alone does not confirm a donation.</p>
+            <div class="request-list" id="blood-request-list"></div>
+          </div>
+          <div id="donor-profile-panel" hidden>
+            <p class="crumb">WORKSPACE / MY PROFILE</p>
+            <h1 class="dash-title">My profile</h1>
+            <p class="dash-lead">View your donor details and update your city.</p>
+            <form class="med-card" id="donor-profile-form">
+              <p id="donor-profile-account"></p>
+              <p id="donor-profile-screening"></p>
+              <label for="donor-profile-city">City</label>
+              <input id="donor-profile-city" list="city-list" required autocomplete="off">
+              <div class="med-actions"><button class="button button-primary" type="submit">Save profile</button></div>
+              <p id="donor-profile-feedback" role="status"></p>
+            </form>
+          </div>
           <div id="medical-panel" hidden>
             <p class="crumb">WORKSPACE / MEDICAL FORM</p>
             <h1 class="dash-title">Donor health screening</h1>
@@ -413,7 +432,7 @@
               </form>
               <aside class="privacy-card">
                 <h3>Your health stays private</h3>
-                <p>Only authorized coordinators and medical staff can access these answers. They are never shown to blood requesters.</p>
+                <p>Only authorized medical staff can review these answers. They are never shown to blood requesters.</p>
                 <strong>Final eligibility is determined by your medical team.</strong>
               </aside>
             </div>
@@ -421,7 +440,8 @@
             <div class="submit-success" id="med-success" hidden>
               <div class="success-check"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
               <h2>Your form has been submitted</h2>
-              <p>Your information will be reviewed, then we will contact you.</p>
+              <p id="med-review-message">Your information will be reviewed by medical staff.</p>
+              <button class="button button-outline" type="button" id="new-medical-form" hidden>Submit a new form</button>
               <button class="button button-primary" type="button" id="go-overview">Go to my workspace</button>
             </div>
             

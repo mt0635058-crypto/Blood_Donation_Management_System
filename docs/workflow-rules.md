@@ -10,7 +10,7 @@ it. Confirmation changes an Approved request to Processing.
 
 A cancelled or rejected booking has a Cancelled donation status. If no
 confirmed or completed booking remains, the request returns to Approved.
-Medical staff can record donation progress only after a confirmed appointment
+Medical staff review donor forms and explicitly confirm eligibility for each donation before starting it. Coordinators cannot read medical answers. Medical staff can record donation progress only after a confirmed appointment
 has begun and the donor's latest form is approved. A completed donation cannot
 be cancelled through the booking endpoint.
 
