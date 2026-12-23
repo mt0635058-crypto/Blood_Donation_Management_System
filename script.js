@@ -70,7 +70,15 @@ document.querySelectorAll("[data-view]").forEach((control) => {
     const target = control.dataset.view;
     if (control.tagName === "A" && control.getAttribute("href")?.startsWith("#") && target === "home") {
       // Keep normal home-page section navigation working.
-      if (control.getAttribute("href") !== "#") return;
+      const section = control.getAttribute("href").slice(1);
+      if (section) {
+        if (views.home.hidden) {
+          event.preventDefault();
+          showView("home");
+          document.getElementById(section)?.scrollIntoView({ behavior: "smooth" });
+        }
+        return;
+      }
     }
     event.preventDefault();
     if ("intent" in control.dataset) session.intent = control.dataset.intent || null;
@@ -133,6 +141,7 @@ function updateNav() {
   document.querySelector(".nav-guest").hidden = session.loggedIn;
   document.getElementById("nav-user").hidden = !session.loggedIn;
   document.getElementById("nav-name").textContent = session.name;
+  document.getElementById("nav-workspace").hidden = !session.loggedIn || !["Donor","Requester"].includes(session.role);
   document.getElementById("staff-link").hidden = !["Coordinator", "Medical Staff"].includes(session.role);
 }
 
@@ -145,6 +154,11 @@ function afterAuth(isSignup) {
   else if (session.role === "Requester") openRequesterDashboard();
   else showView("choose");
 }
+
+document.getElementById("nav-workspace").addEventListener("click", () => {
+  if (session.role === "Donor") startDonorFlow();
+  else if (session.role === "Requester") openRequesterDashboard();
+});
 
 function openRequesterDashboard() {
   showView("requester");
